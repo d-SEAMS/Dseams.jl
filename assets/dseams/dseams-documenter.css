@@ -372,6 +372,13 @@ html:not(.dseams) #documenter .content iframe {
   border-radius: var(--ds-radius);
 }
 
+#documenter .content iframe[src^="https://odysee.com/$/embed/"] {
+  display: block;
+  width: min(100%, 960px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
 /* Settings dialog */
 html:not(.dseams) #documenter-settings .modal-card {
   font-family: var(--ds-font-sans);
