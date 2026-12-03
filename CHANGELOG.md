@@ -10,6 +10,15 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.0] - 2026-12-02
+
+[2.16.0]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.0
+
+### Changed
+
+- Build and test the Julia bindings against the matching seams-core release.
+
+
 ## [2.14.2] - 2026-11-24
 
 [2.14.2]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.14.2
