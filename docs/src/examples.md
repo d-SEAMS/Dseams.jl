@@ -65,6 +65,48 @@ between hydrogen and acceptor, and 30 degrees for the angle.
 For curves that follow individual bonds across saved frames, see the
 [Python trajectory tutorial](https://python.dseams.info/tutorials/hydrogen-bonds.html).
 
+## Measure the first oxygen shell in ice Ih
+
+The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1.
+Read those sites into a `System` before computing the radial distribution
+with the [d-SEAMS methods][dseams-paper]. The RDF `g` is dimensionless.
+It compares the number of neighbours in each shell with the number
+expected from the box-average density.
+
+Use a range of 5 Å and 50 bins. The RDF reports bin centres in `r`.
+The running coordination counts neighbours within the outer edge of
+each corresponding bin. Here bin 35 ends at 3.5 Å, the first-shell
+boundary for this frame.
+
+```jldoctest
+julia> using Dseams
+
+julia> path = Dseams.example_path("ice1h.lammpstrj");
+
+julia> ice = seams_system_read(System(), path, 1, 1);
+
+julia> r, g, volume = seams_rdf(ice; rmax=5.0, bins=50);
+
+julia> length(r), length(g)
+(50, 50)
+
+julia> running = seams_running_cn(ice; rmax=5.0, bins=50);
+
+julia> isapprox(running[35], seams_coordination(ice; rmax=3.5, bins=35))
+true
+
+julia> seams_neighbours_knn(ice; k=4, cutoff=3.5) / seams_system_count(ice)
+4.0
+```
+
+The coordination calculated from the RDF integral depends on its
+finite-cell normalization. The mutual neighbour graph gives four
+neighbours per site here by counting both directions of each pair.
+For another structure, locate the first minimum of its RDF before
+choosing the coordination cutoff.
+
+[dseams-paper]: https://doi.org/10.1021/acs.jcim.0c00031
+
 ## Ice Ih and sII census
 
 Expected output:
