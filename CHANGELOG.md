@@ -10,6 +10,17 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.1] - 2026-12-03
+
+[2.16.1]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.1
+
+
+### Added
+
+- Show how to count hydrogen bonds in a mixed water frame using the Julia API.
+- Show how to read an oxygen RDF and check the integrated first-shell coordination in Julia.
+
+
 ## [2.16.0] - 2026-12-02
 
 [2.16.0]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.0
