@@ -41,6 +41,30 @@ import Markdown, Dseams
 Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "julia_api.jl"), String) * "```")
 ```
 
+## Count hydrogen bonds in a water frame
+
+Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS
+type 2 and hydrogen is type 1 in this file. A `System` holds one frame.
+Read frame 1 with the default atom filter so both types remain available,
+then tell `seams_hbonds` which types to use.
+
+```jldoctest
+julia> using Dseams
+
+julia> path = Dseams.example_path("exampleTraj.lammpstrj");
+
+julia> water = seams_system_read(System(), path);
+
+julia> seams_hbonds(water; oxygen_type=2, hydrogen_type=1)
+460
+```
+
+Use the type IDs from your trajectory when you repeat the calculation.
+The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom
+between hydrogen and acceptor, and 30 degrees for the angle.
+For curves that follow individual bonds across saved frames, see the
+[Python trajectory tutorial](https://python.dseams.info/tutorials/hydrogen-bonds.html).
+
 ## Ice Ih and sII census
 
 Expected output:
