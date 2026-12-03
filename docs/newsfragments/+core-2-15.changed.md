@@ -1,1 +1,1 @@
-Build and test the Julia bindings against seams-core 2.15.0.
+Build and test the Julia bindings against the matching seams-core release.
