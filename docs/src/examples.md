@@ -152,6 +152,64 @@ curve = seams_hbond_lifetime_curve(lifetime)
 close(lifetime)
 ```
 
+## Measure periodic Voronoi geometry
+
+The ordinary Voronoi cell contains the positions closest to a site.
+The [d-SEAMS methods][dseams-paper] construct certified periodic cells
+with image-resolved faces. The [VORO++ paper](https://doi.org/10.1063/1.3215722)
+describes the reference periodic construction.
+
+A one-site 3 Å cube fills exactly one cell.
+
+```jldoctest
+julia> using Dseams
+
+julia> sys = seams_system_read(System(), Dseams.example_path("voronoi-one.lammpstrj"));
+
+julia> cells = seams_voronoi(sys);
+
+julia> (round(only(cells.volumes); digits=8), round(only(cells.surface_areas); digits=8))
+(27.0, 54.0)
+
+julia> length(cells.face_areas)
+6
+
+julia> all(cells.neighbours .== 1)
+true
+```
+
+![One-site periodic cube showing the cell and its six translated neighbours](assets/voronoi-one-site.svg)
+
+Each face touches a translated image of the same generator.
+The columns of `shifts` are lattice image triples. The one-based
+`neighbours` are indices into the input frame, whereas
+`site_offsets` and `face_offsets` count faces and vertices from zero.
+To obtain one cell's first face and its Cartesian vertex displacements:
+
+```jldoctest
+julia> using Dseams
+
+julia> sys = seams_system_read(System(), Dseams.example_path("voronoi-one.lammpstrj"));
+
+julia> cells = seams_voronoi(sys);
+
+julia> face = Int(cells.site_offsets[1]) + 1;
+
+julia> start = Int(cells.face_offsets[face]) + 1;
+
+julia> stop = Int(cells.face_offsets[face + 1]);
+
+julia> size(cells.vertex_offsets[:, start:stop])
+(3, 4)
+```
+
+The vertices are displacements from the generator site in angstrom.
+The engine expands its search until the geometry is certified. A zero
+seed radius estimates the starting search radius from the site density.
+For a water-filled pore, include the framework sites if they should
+bound the water cells, then select the water generator rows. The
+inverse cell volume measures local packing rather than phase identity.
+
 ## Measure the first oxygen shell in ice Ih
 
 The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1.

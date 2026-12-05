@@ -1,0 +1,2 @@
+Constructed one-site periodic cube of side 3 angstrom for cell geometry tests.
+The single ordinary Voronoi cell fills the box and has six image faces.

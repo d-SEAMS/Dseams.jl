@@ -52,6 +52,7 @@ ice_ih_path() = example_path("ice1h.lammpstrj")
 export System, seams_system_count, seams_system_read, seams_chill, seams_steinhardt, seams_cages, seams_signature_cages
 export seams_neighbours_knn, seams_rdf, seams_running_cn, seams_coordination, seams_hbonds
 export DirectedHbond, HbondLifetime, seams_directed_hbonds, seams_hbond_lifetime_push!, seams_hbond_lifetime_curve
+export seams_voronoi
 export seams_density_axis, seams_fingerprint, seams_contact_pairs, seams_domains, seams_prisms
 export seams_monolayer, seams_rings_vertices, seams_site_table
 export SeamsError, ChillPlus, RingHistogram, CageScore, SteinhardtOrder, SignatureCages, Q4Q6

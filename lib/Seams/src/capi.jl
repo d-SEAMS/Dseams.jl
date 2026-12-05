@@ -457,6 +457,79 @@ function seams_hbond_lifetime_curve(lifetime::HbondLifetime)
     end
 end
 
+# Layout of the borrowed C view. Copy arrays before destroying its owner.
+struct _VoronoiView
+    n_sites::Csize_t
+    n_faces::Csize_t
+    n_vertices::Csize_t
+    volumes::Ptr{Cdouble}
+    surface_areas::Ptr{Cdouble}
+    site_offsets::Ptr{Csize_t}
+    face_areas::Ptr{Cdouble}
+    neighbours::Ptr{Cint}
+    shifts::Ptr{Cint}
+    face_offsets::Ptr{Csize_t}
+    vertex_offsets::Ptr{Cdouble}
+end
+
+function _copy_view(ptr::Ptr{T}, dims::Tuple) where T
+    any(iszero, dims) && return Array{T}(undef, dims)
+    return copy(unsafe_wrap(Array, ptr, dims; own=false))
+end
+
+"""
+    seams_voronoi(sys; seed_radius=0.0)
+
+Ordinary periodic Voronoi geometry of all sites in the system.
+`seed_radius` is the initial search radius in angstrom; zero chooses it
+from the site density. The native construction certifies every cell.
+
+Return a named tuple with `volumes`, `surface_areas`, zero-based
+`site_offsets` delimiting faces, `face_areas`, one-based frame indices
+`neighbours`, `shifts` (3 by number of faces), zero-based
+`face_offsets` delimiting vertices, and `vertex_offsets` (3 by number
+of vertices). Shifts are lattice image triples; vertices are
+outward-wound Cartesian displacements in angstrom from the cell's site.
+The arrays own their memory independently of the system.
+
+```jldoctest
+julia> try
+           seams_voronoi(System())
+       catch err
+           err isa SeamsError
+       end
+true
+```
+"""
+function seams_voronoi(sys::System; seed_radius::Real=0.0)
+    out = Ref{Ptr{Cvoid}}(C_NULL)
+    GC.@preserve sys begin
+        _seams_check(ccall(_seams_sym(:seams_voronoi_find), Cint,
+                           (Ptr{Cvoid}, Cdouble, Ref{Ptr{Cvoid}}),
+                           sys.ptr, seed_radius, out), sys.ptr)
+    end
+    ptr = out[]
+    try
+        ref = Ref{_VoronoiView}()
+        _seams_check(ccall(_seams_sym(:seams_voronoi_get_view), Cint,
+                           (Ptr{Cvoid}, Ref{_VoronoiView}), ptr, ref), ptr)
+        view = ref[]
+        ns, nf, nv = Int(view.n_sites), Int(view.n_faces), Int(view.n_vertices)
+        volumes = _copy_view(view.volumes, (ns,))
+        surface_areas = _copy_view(view.surface_areas, (ns,))
+        site_offsets = _copy_view(view.site_offsets, (ns + 1,))
+        face_areas = _copy_view(view.face_areas, (nf,))
+        neighbours = Int.(_copy_view(view.neighbours, (nf,))) .+ 1
+        shifts = _copy_view(view.shifts, (3, nf))
+        face_offsets = _copy_view(view.face_offsets, (nf + 1,))
+        vertex_offsets = _copy_view(view.vertex_offsets, (3, nv))
+        return (; volumes, surface_areas, site_offsets, face_areas, neighbours,
+                shifts, face_offsets, vertex_offsets)
+    finally
+        ccall(_seams_sym(:seams_voronoi_destroy), Cvoid, (Ptr{Cvoid},), ptr)
+    end
+end
+
 """
     seams_density_axis(sys; type=0, bins=4, axis=2)
 
