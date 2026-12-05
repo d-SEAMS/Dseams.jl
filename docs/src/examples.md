@@ -41,7 +41,7 @@ import Markdown, Dseams
 Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "julia_api.jl"), String) * "```")
 ```
 
-## Count hydrogen bonds in a water frame
+## Hydrogen-bond geometry and lifetimes
 
 Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS
 type 2 and hydrogen is type 1 in this file. A `System` holds one frame.
@@ -62,8 +62,91 @@ julia> seams_hbonds(water; oxygen_type=2, hydrogen_type=1)
 Use the type IDs from your trajectory when you repeat the calculation.
 The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom
 between hydrogen and acceptor, and 30 degrees for the angle.
-For curves that follow individual bonds across saved frames, see the
-[Python trajectory tutorial](https://python.dseams.info/tutorials/hydrogen-bonds.html).
+### Identify individual bonds
+
+The [d-SEAMS methods][dseams-paper] distinguish a count from the
+identities of the individual bonds. Load all atom species and select
+donor and acceptor types independently. The small dimer example contains
+two waters with non-consecutive atom IDs; only one directed bond meets
+the default geometry.
+
+```jldoctest
+julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
+
+julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia> bond = only(edges);
+
+julia> (bond.donor, bond.hydrogen, bond.acceptor)
+(11, 12, 21)
+```
+
+Each edge also has `d_DA` (donor-acceptor), `d_AH` (acceptor-hydrogen)
+and `angle` (acceptor-first; zero degrees is linear). In a mixed
+trajectory, changing the acceptor type set allows water-framework
+bonds to be measured separately from water-water bonds.
+
+### Measure lifetimes
+
+A lifetime calculation follows persistent donor and acceptor IDs
+through equally spaced saved frames. Set `dt` to the interval between
+saved frames, not the integration step. An empty frame must still be
+pushed. Repeated hydrogen atoms on the same donor-acceptor pair count
+once per frame.
+
+This synthetic sequence has the bond present at 0 ps, absent at 0.5 ps,
+and present at 1 ps.
+
+```jldoctest
+julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
+
+julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia> lifetime = HbondLifetime(2, 0.5);
+
+julia> seams_hbond_lifetime_push!(lifetime, edges);
+
+julia> seams_hbond_lifetime_push!(lifetime, empty(edges));
+
+julia> seams_hbond_lifetime_push!(lifetime, edges);
+
+julia> curve = seams_hbond_lifetime_curve(lifetime);
+
+julia> Tuple(curve.lag_time)
+(0.0, 0.5, 1.0)
+
+julia> Tuple(curve.intermittent)
+(1.0, 0.0, 1.0)
+
+julia> Tuple(curve.continuous)
+(1.0, 0.0, 0.0)
+```
+
+![Intermittent and continuous hydrogen-bond curves for a bond that breaks and reforms](assets/hbond-break-return.svg)
+
+The intermittent correlation allows reforming pairs. Continuous
+survival requires the pair to remain present at every saved frame.
+The intermittent curve therefore recovers at 1 ps, while continuous
+survival remains zero. The `n_origins` field counts the origin frames
+that fit at each lag. Breaks faster than the saved-frame spacing cannot
+be resolved.
+
+For a trajectory saved every 0.5 ps, the following loop measures
+correlations out to 10 ps. Replace the file name and species IDs with
+those of your own trajectory.
+
+```julia
+path = "trajectory.lammpstrj"
+frame = System()
+lifetime = HbondLifetime(20, 0.5)
+for i in 1:nframes(path)
+    seams_system_read(frame, path, i, -1)
+    edges = seams_directed_hbonds(frame, [2], [2]; hydrogen_type=1)
+    seams_hbond_lifetime_push!(lifetime, edges)
+end
+curve = seams_hbond_lifetime_curve(lifetime)
+close(lifetime)
+```
 
 ## Measure the first oxygen shell in ice Ih
 

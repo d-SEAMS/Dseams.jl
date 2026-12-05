@@ -98,6 +98,7 @@ if !isempty(root)
 end
 
 include("emptyframes.jl")
+include("hbond_lifetime.jl")
 
 include("readers.jl")
 

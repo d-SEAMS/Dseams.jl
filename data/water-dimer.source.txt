@@ -1,0 +1,3 @@
+Constructed six-site, two-water geometry for directed hydrogen-bond tests.
+Atom IDs are intentionally non-consecutive; only donor 11, hydrogen 12 and
+acceptor 21 meet the default geometry.

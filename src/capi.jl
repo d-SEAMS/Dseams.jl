@@ -243,6 +243,220 @@ function seams_hbonds(sys::System; cutoff::Real=3.5, oxygen_type::Integer=1, hyd
     return Int(n_bonds[])
 end
 
+# Layout of seams_directed_hbond in seams.h; stored indices are zero-based.
+struct _DirectedHbond
+    size::UInt32
+    donor::UInt32
+    hydrogen::UInt32
+    acceptor::UInt32
+    d_AH::Cdouble
+    d_DA::Cdouble
+    angle::Cdouble
+end
+
+"""
+    DirectedHbond
+
+One directed bond with persistent atom IDs `donor`, `hydrogen`, and
+`acceptor`; minimum-image distances `d_DA` and `d_AH` in angstrom;
+and acceptor-first `angle` in degrees.
+"""
+struct DirectedHbond
+    donor::Int
+    hydrogen::Int
+    acceptor::Int
+    d_DA::Float64
+    d_AH::Float64
+    angle::Float64
+end
+
+"""
+    seams_directed_hbonds(sys, donor_types, acceptor_types;
+                          hydrogen_type=2, cutoff=3.5, dist=2.42,
+                          angle=30.0, exclude_same_mol=true)
+
+Identify directed donor-hydrogen-acceptor triplets in a system that
+retains all atom types and molecule IDs. Select heavy-atom donor and
+acceptor species independently. Return a vector of [`DirectedHbond`](@ref)
+with stored atom IDs, not frame indices. The geometry uses angstrom
+and degrees; zero angle is linear.
+
+A pair may contribute more than one hydrogen. The lifetime accumulator
+deduplicates donor-acceptor pairs.
+
+```jldoctest
+julia> frame = System();
+
+julia> try
+           seams_directed_hbonds(frame, [2], [2]; hydrogen_type=1)
+       catch err
+           err isa SeamsError
+       end
+true
+```
+"""
+function seams_directed_hbonds(sys::System, donor_types::AbstractVector{<:Integer},
+                                acceptor_types::AbstractVector{<:Integer};
+                                hydrogen_type::Integer=2, cutoff::Real=3.5,
+                                dist::Real=2.42, angle::Real=30.0,
+                                exclude_same_mol::Bool=true)
+    donors = Vector{Cint}(donor_types)
+    acceptors = Vector{Cint}(acceptor_types)
+    n = Ref{Csize_t}(0)
+    GC.@preserve sys begin
+        _seams_check(ccall(_seams_sym(:seams_directed_hbonds), Cint,
+                           (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble, Ptr{Cint}, Csize_t,
+                            Ptr{Cint}, Csize_t, Cint, Cint, Ptr{_DirectedHbond}, Csize_t, Ref{Csize_t}),
+                           sys.ptr, cutoff, dist, angle, donors, length(donors),
+                           acceptors, length(acceptors), hydrogen_type, exclude_same_mol,
+                           C_NULL, 0, n), sys.ptr)
+        n[] == 0 && return DirectedHbond[]
+        blank = _DirectedHbond(sizeof(_DirectedHbond), 0, 0, 0, 0.0, 0.0, 0.0)
+        raw = fill(blank, Int(n[]))
+        _seams_check(ccall(_seams_sym(:seams_directed_hbonds), Cint,
+                           (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble, Ptr{Cint}, Csize_t,
+                            Ptr{Cint}, Csize_t, Cint, Cint, Ptr{_DirectedHbond}, Csize_t, Ref{Csize_t}),
+                           sys.ptr, cutoff, dist, angle, donors, length(donors),
+                           acceptors, length(acceptors), hydrogen_type, exclude_same_mol,
+                           raw, length(raw), n), sys.ptr)
+        ids = Vector{Cint}(undef, seams_system_count(sys))
+        _seams_check(ccall(_seams_sym(:seams_system_ids), Cint,
+                           (Ptr{Cvoid}, Ptr{Cint}, Csize_t), sys.ptr, ids, length(ids)), sys.ptr)
+        return DirectedHbond[
+            DirectedHbond(ids[Int(e.donor) + 1], ids[Int(e.hydrogen) + 1],
+                          ids[Int(e.acceptor) + 1], e.d_DA, e.d_AH, e.angle)
+            for e in raw
+        ]
+    end
+end
+
+"""
+    HbondLifetime(max_lag, dt; origin_stride=1, directed=true)
+
+Create a native streaming hydrogen-bond lifetime accumulator.
+`max_lag` and `origin_stride` count saved frames, and `dt` is their time
+spacing. If `directed=false`, the two heavy-atom IDs are unordered.
+The finalizer frees the native handle; `close(lifetime)` allows explicit
+release.
+
+```jldoctest
+julia> lifetime = HbondLifetime(2, 0.5);
+
+julia> close(lifetime)
+```
+"""
+mutable struct HbondLifetime
+    ptr::Ptr{Cvoid}
+    function HbondLifetime(max_lag::Integer, dt::Real; origin_stride::Integer=1,
+                           directed::Bool=true)
+        max_lag >= 0 || throw(ArgumentError("max_lag must be nonnegative"))
+        origin_stride >= 1 || throw(ArgumentError("origin_stride must be positive"))
+        out = Ref{Ptr{Cvoid}}(C_NULL)
+        _seams_check(ccall(_seams_sym(:seams_hbond_tcf_create), Cint,
+                           (Csize_t, Csize_t, Cdouble, Cint, Ref{Ptr{Cvoid}}),
+                           max_lag, origin_stride, dt, directed, out))
+        lifetime = new(out[])
+        finalizer(close, lifetime)
+        return lifetime
+    end
+end
+
+function Base.close(lifetime::HbondLifetime)
+    lifetime.ptr == C_NULL && return nothing
+    GC.@preserve lifetime begin
+        ccall(_seams_sym(:seams_hbond_tcf_destroy), Cvoid, (Ptr{Cvoid},), lifetime.ptr)
+        lifetime.ptr = C_NULL
+    end
+    return nothing
+end
+
+function _lifetime_ptr(lifetime::HbondLifetime)
+    lifetime.ptr != C_NULL || throw(SeamsError("closed hydrogen-bond lifetime accumulator"))
+    return lifetime.ptr
+end
+
+"""
+    seams_hbond_lifetime_push!(lifetime, donors, acceptors)
+    seams_hbond_lifetime_push!(lifetime, edges)
+
+Add one saved frame. The integer arrays store persistent atom IDs, or
+`edges` is the vector from [`seams_directed_hbonds`](@ref). An empty frame
+must still be pushed. Repeated pairs count once per frame.
+
+```jldoctest
+julia> lifetime = HbondLifetime(1, 0.5);
+
+julia> seams_hbond_lifetime_push!(lifetime, [11], [21]);
+
+julia> seams_hbond_lifetime_push!(lifetime, Int[], Int[]);
+```
+"""
+function seams_hbond_lifetime_push!(lifetime::HbondLifetime,
+                                    donors::AbstractVector{<:Integer},
+                                    acceptors::AbstractVector{<:Integer})
+    length(donors) == length(acceptors) ||
+        throw(ArgumentError("donor and acceptor arrays must have equal length"))
+    d = Vector{Cint}(donors)
+    a = Vector{Cint}(acceptors)
+    GC.@preserve lifetime begin
+        ptr = _lifetime_ptr(lifetime)
+        _seams_check(ccall(_seams_sym(:seams_hbond_tcf_push), Cint,
+                           (Ptr{Cvoid}, Ptr{Cint}, Ptr{Cint}, Csize_t),
+                           ptr, d, a, length(d)), ptr)
+    end
+    return lifetime
+end
+
+function seams_hbond_lifetime_push!(lifetime::HbondLifetime, edges::AbstractVector{DirectedHbond})
+    return seams_hbond_lifetime_push!(lifetime, Cint[e.donor for e in edges],
+                                     Cint[e.acceptor for e in edges])
+end
+
+"""
+    seams_hbond_lifetime_curve(lifetime)
+
+Return `lag_time`, `intermittent`, `continuous`, and `n_origins`.
+Intermittent correlation allows a pair to break and reform. Continuous
+survival requires the pair to be present at every saved frame.
+`n_origins` counts eligible origin frames at each lag; it decreases
+as fewer origin frames fit within the trajectory.
+
+```jldoctest
+julia> lifetime = HbondLifetime(2, 0.5);
+
+julia> seams_hbond_lifetime_push!(lifetime, [11], [21]);
+
+julia> seams_hbond_lifetime_push!(lifetime, Int[], Int[]);
+
+julia> seams_hbond_lifetime_push!(lifetime, [11], [21]);
+
+julia> Tuple(seams_hbond_lifetime_curve(lifetime).intermittent)
+(1.0, 0.0, 1.0)
+
+julia> Tuple(seams_hbond_lifetime_curve(lifetime).continuous)
+(1.0, 0.0, 0.0)
+```
+"""
+function seams_hbond_lifetime_curve(lifetime::HbondLifetime)
+    GC.@preserve lifetime begin
+        ptr = _lifetime_ptr(lifetime)
+        n = Ref{Csize_t}(0)
+        _seams_check(ccall(_seams_sym(:seams_hbond_tcf_curve), Cint,
+                           (Ptr{Cvoid}, Ptr{Cdouble}, Ptr{Cdouble}, Ptr{Cdouble},
+                            Ptr{Csize_t}, Csize_t, Ref{Csize_t}),
+                           ptr, C_NULL, C_NULL, C_NULL, C_NULL, 0, n), ptr)
+        lag_time = Vector{Float64}(undef, Int(n[]))
+        intermittent = similar(lag_time)
+        continuous = similar(lag_time)
+        n_origins = Vector{Csize_t}(undef, Int(n[]))
+        _seams_check(ccall(_seams_sym(:seams_hbond_tcf_curve), Cint,
+                           (Ptr{Cvoid}, Ptr{Cdouble}, Ptr{Cdouble}, Ptr{Cdouble},
+                            Ptr{Csize_t}, Csize_t, Ref{Csize_t}),
+                           ptr, lag_time, intermittent, continuous, n_origins, length(lag_time), n), ptr)
+        return (; lag_time, intermittent, continuous, n_origins)
+    end
+end
+
 """
     seams_density_axis(sys; type=0, bins=4, axis=2)
 
