@@ -37,9 +37,11 @@ Path of a trajectory shipped with the package. `ice1h.lammpstrj` is a
 `nucleation_f1.lammpstrj` a frame of an mW nucleation run.
 """
 function example_path(name::AbstractString)
-    path = joinpath(DATA, name)
-    isfile(path) || error("no example named $(repr(name)); see readdir(Dseams.DATA)")
-    path
+    for directory in (DATA, normpath(joinpath(@__DIR__, "..", "examples")))
+        path = joinpath(directory, name)
+        isfile(path) && return path
+    end
+    error("no example named $(repr(name)); see readdir(Dseams.DATA) and examples/")
 end
 
 """
