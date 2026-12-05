@@ -10,6 +10,15 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.2] - 2026-12-05
+
+[2.16.2]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.2
+
+### Changed
+
+- Match the d-SEAMS 2.16.2 library ABI and test the bindings against its ring-census fixes.
+
+
 ## [2.16.1] - 2026-12-03
 
 [2.16.1]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.1
