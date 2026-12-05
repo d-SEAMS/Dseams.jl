@@ -42,7 +42,7 @@
     <li><a href="https://github.com/d-SEAMS">GitHub</a></li>
   </ul>
 </nav>
-<div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">Dseams.jl Molecular Trajectory Analysis</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li class="is-active"><a class="tocitem" href>Examples</a><ul class="internal"><li><a class="tocitem" href="#Neighbours,-rings-and-CHILL"><span>Neighbours, rings and CHILL+</span></a></li><li><a class="tocitem" href="#CHILL-and-q4/q6-on-the-TIP4P/ice-frame"><span>CHILL+ and q4/q6 on the TIP4P/ice frame</span></a></li><li><a class="tocitem" href="#Count-hydrogen-bonds-in-a-water-frame"><span>Count hydrogen bonds in a water frame</span></a></li><li><a class="tocitem" href="#Measure-the-first-oxygen-shell-in-ice-Ih"><span>Measure the first oxygen shell in ice Ih</span></a></li><li><a class="tocitem" href="#Ice-Ih-and-sII-census"><span>Ice Ih and sII census</span></a></li><li><a class="tocitem" href="#The-GenIce-sI-cell"><span>The GenIce sI cell</span></a></li><li><a class="tocitem" href="#Science-tutorials-on-the-C-API"><span>Science tutorials on the C API</span></a></li></ul></li><li><a class="tocitem" href="../api/">API</a></li></ul></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Examples</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Examples</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/d-SEAMS/Dseams.jl" title="View the repository"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">Repository</span></a><a class="docs-navbar-link" href="https://github.com/d-SEAMS/Dseams.jl/blob/main/docs/src/examples.md" title="Edit source"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Examples"><a class="docs-heading-anchor" href="#Examples">Examples</a><a id="Examples-1"></a><a class="docs-heading-anchor-permalink" href="#Examples" title="Permalink"></a></h1><p>All scripts in <code>examples/</code> are exercised by <code>test/examples.jl</code>. Each script runs in its own process and the test checks both exit status and printed output.</p><p>Run the scripts that only use bundled data:</p><pre><code class="language-bash hljs">julia --project=. examples/lang_tasks.jl
+<div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">Dseams.jl Molecular Trajectory Analysis</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li class="is-active"><a class="tocitem" href>Examples</a><ul class="internal"><li><a class="tocitem" href="#Neighbours,-rings-and-CHILL"><span>Neighbours, rings and CHILL+</span></a></li><li><a class="tocitem" href="#CHILL-and-q4/q6-on-the-TIP4P/ice-frame"><span>CHILL+ and q4/q6 on the TIP4P/ice frame</span></a></li><li><a class="tocitem" href="#Hydrogen-bond-geometry-and-lifetimes"><span>Hydrogen-bond geometry and lifetimes</span></a></li><li><a class="tocitem" href="#Measure-periodic-Voronoi-geometry"><span>Measure periodic Voronoi geometry</span></a></li><li><a class="tocitem" href="#Measure-the-first-oxygen-shell-in-ice-Ih"><span>Measure the first oxygen shell in ice Ih</span></a></li><li><a class="tocitem" href="#Ice-Ih-and-sII-census"><span>Ice Ih and sII census</span></a></li><li><a class="tocitem" href="#The-GenIce-sI-cell"><span>The GenIce sI cell</span></a></li><li><a class="tocitem" href="#Science-tutorials-on-the-C-API"><span>Science tutorials on the C API</span></a></li></ul></li><li><a class="tocitem" href="../api/">API</a></li></ul></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Examples</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Examples</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/d-SEAMS/Dseams.jl" title="View the repository"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">Repository</span></a><a class="docs-navbar-link" href="https://github.com/d-SEAMS/Dseams.jl/blob/main/docs/src/examples.md" title="Edit source"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Examples"><a class="docs-heading-anchor" href="#Examples">Examples</a><a id="Examples-1"></a><a class="docs-heading-anchor-permalink" href="#Examples" title="Permalink"></a></h1><p>All scripts in <code>examples/</code> are exercised by <code>test/examples.jl</code>. Each script runs in its own process and the test checks both exit status and printed output.</p><p>Run the scripts that only use bundled data:</p><pre><code class="language-bash hljs">julia --project=. examples/lang_tasks.jl
 julia --project=. examples/julia_api.jl</code></pre><p>Run the scripts that use trajectories from a <code>seams-core</code> checkout:</p><pre><code class="language-bash hljs">export DSEAMS_ROOT=/path/to/seams-core
 julia --project=. examples/core_counts.jl
 julia --project=. examples/minimal_julia.jl &quot;$DSEAMS_ROOT/input/traj/genice_sI.lammpstrj&quot;
@@ -92,14 +92,81 @@ ice = chill_plus(frame)
 @assert ice.counts[&quot;water&quot;] == 241
 order = q4_q6(frame)
 @assert length(order.q6) == nop(frame)
-println(&quot;julia api ok&quot;)</code></pre><h2 id="Count-hydrogen-bonds-in-a-water-frame"><a class="docs-heading-anchor" href="#Count-hydrogen-bonds-in-a-water-frame">Count hydrogen bonds in a water frame</a><a id="Count-hydrogen-bonds-in-a-water-frame-1"></a><a class="docs-heading-anchor-permalink" href="#Count-hydrogen-bonds-in-a-water-frame" title="Permalink"></a></h2><p>Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS type 2 and hydrogen is type 1 in this file. A <code>System</code> holds one frame. Read frame 1 with the default atom filter so both types remain available, then tell <code>seams_hbonds</code> which types to use.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+println(&quot;julia api ok&quot;)</code></pre><h2 id="Hydrogen-bond-geometry-and-lifetimes"><a class="docs-heading-anchor" href="#Hydrogen-bond-geometry-and-lifetimes">Hydrogen-bond geometry and lifetimes</a><a id="Hydrogen-bond-geometry-and-lifetimes-1"></a><a class="docs-heading-anchor-permalink" href="#Hydrogen-bond-geometry-and-lifetimes" title="Permalink"></a></h2><p>Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS type 2 and hydrogen is type 1 in this file. A <code>System</code> holds one frame. Read frame 1 with the default atom filter so both types remain available, then tell <code>seams_hbonds</code> which types to use.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
 
 julia&gt; path = Dseams.example_path(&quot;exampleTraj.lammpstrj&quot;);
 
 julia&gt; water = seams_system_read(System(), path);
 
 julia&gt; seams_hbonds(water; oxygen_type=2, hydrogen_type=1)
-460</code></pre><p>Use the type IDs from your trajectory when you repeat the calculation. The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom between hydrogen and acceptor, and 30 degrees for the angle. For curves that follow individual bonds across saved frames, see the <a href="https://python.dseams.info/tutorials/hydrogen-bonds.html">Python trajectory tutorial</a>.</p><h2 id="Measure-the-first-oxygen-shell-in-ice-Ih"><a class="docs-heading-anchor" href="#Measure-the-first-oxygen-shell-in-ice-Ih">Measure the first oxygen shell in ice Ih</a><a id="Measure-the-first-oxygen-shell-in-ice-Ih-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-the-first-oxygen-shell-in-ice-Ih" title="Permalink"></a></h2><p>The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1. Read those sites into a <code>System</code> before computing the radial distribution with the [d-SEAMS methods][dseams-paper]. The RDF <code>g</code> is dimensionless. It compares the number of neighbours in each shell with the number expected from the box-average density.</p><p>Use a range of 5 Å and 50 bins. The RDF reports bin centres in <code>r</code>. The running coordination counts neighbours within the outer edge of each corresponding bin. Here bin 35 ends at 3.5 Å, the first-shell boundary for this frame.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+460</code></pre><p>Use the type IDs from your trajectory when you repeat the calculation. The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom between hydrogen and acceptor, and 30 degrees for the angle.</p><h3 id="Identify-individual-bonds"><a class="docs-heading-anchor" href="#Identify-individual-bonds">Identify individual bonds</a><a id="Identify-individual-bonds-1"></a><a class="docs-heading-anchor-permalink" href="#Identify-individual-bonds" title="Permalink"></a></h3><p>The [d-SEAMS methods][dseams-paper] distinguish a count from the identities of the individual bonds. Load all atom species and select donor and acceptor types independently. The small dimer example contains two waters with non-consecutive atom IDs; only one directed bond meets the default geometry.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+
+julia&gt; dimer = seams_system_read(System(), Dseams.example_path(&quot;water-dimer.lammpstrj&quot;));
+
+julia&gt; edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia&gt; bond = only(edges);
+
+julia&gt; (bond.donor, bond.hydrogen, bond.acceptor)
+(11, 12, 21)</code></pre><p>Each edge also has <code>d_DA</code> (donor-acceptor), <code>d_AH</code> (acceptor-hydrogen) and <code>angle</code> (acceptor-first; zero degrees is linear). In a mixed trajectory, changing the acceptor type set allows water-framework bonds to be measured separately from water-water bonds.</p><h3 id="Measure-lifetimes"><a class="docs-heading-anchor" href="#Measure-lifetimes">Measure lifetimes</a><a id="Measure-lifetimes-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-lifetimes" title="Permalink"></a></h3><p>A lifetime calculation follows persistent donor and acceptor IDs through equally spaced saved frames. Set <code>dt</code> to the interval between saved frames, not the integration step. An empty frame must still be pushed. Repeated hydrogen atoms on the same donor-acceptor pair count once per frame.</p><p>This synthetic sequence has the bond present at 0 ps, absent at 0.5 ps, and present at 1 ps.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+
+julia&gt; dimer = seams_system_read(System(), Dseams.example_path(&quot;water-dimer.lammpstrj&quot;));
+
+julia&gt; edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia&gt; lifetime = HbondLifetime(2, 0.5);
+
+julia&gt; seams_hbond_lifetime_push!(lifetime, edges);
+
+julia&gt; seams_hbond_lifetime_push!(lifetime, empty(edges));
+
+julia&gt; seams_hbond_lifetime_push!(lifetime, edges);
+
+julia&gt; curve = seams_hbond_lifetime_curve(lifetime);
+
+julia&gt; Tuple(curve.lag_time)
+(0.0, 0.5, 1.0)
+
+julia&gt; Tuple(curve.intermittent)
+(1.0, 0.0, 1.0)
+
+julia&gt; Tuple(curve.continuous)
+(1.0, 0.0, 0.0)</code></pre><p><img src="../assets/hbond-break-return.svg" alt="Intermittent and continuous hydrogen-bond curves for a bond that breaks and reforms"/></p><p>The intermittent correlation allows reforming pairs. Continuous survival requires the pair to remain present at every saved frame. The intermittent curve therefore recovers at 1 ps, while continuous survival remains zero. The <code>n_origins</code> field counts the origin frames that fit at each lag. Breaks faster than the saved-frame spacing cannot be resolved.</p><p>For a trajectory saved every 0.5 ps, the following loop measures correlations out to 10 ps. Replace the file name and species IDs with those of your own trajectory.</p><pre><code class="language-julia hljs">path = &quot;trajectory.lammpstrj&quot;
+frame = System()
+lifetime = HbondLifetime(20, 0.5)
+for i in 1:nframes(path)
+    seams_system_read(frame, path, i, -1)
+    edges = seams_directed_hbonds(frame, [2], [2]; hydrogen_type=1)
+    seams_hbond_lifetime_push!(lifetime, edges)
+end
+curve = seams_hbond_lifetime_curve(lifetime)
+close(lifetime)</code></pre><h2 id="Measure-periodic-Voronoi-geometry"><a class="docs-heading-anchor" href="#Measure-periodic-Voronoi-geometry">Measure periodic Voronoi geometry</a><a id="Measure-periodic-Voronoi-geometry-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-periodic-Voronoi-geometry" title="Permalink"></a></h2><p>The ordinary Voronoi cell contains the positions closest to a site. The [d-SEAMS methods][dseams-paper] construct certified periodic cells with image-resolved faces. The <a href="https://doi.org/10.1063/1.3215722">VORO++ paper</a> describes the reference periodic construction.</p><p>A one-site 3 Å cube fills exactly one cell.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+
+julia&gt; sys = seams_system_read(System(), Dseams.example_path(&quot;voronoi-one.lammpstrj&quot;));
+
+julia&gt; cells = seams_voronoi(sys);
+
+julia&gt; (round(only(cells.volumes); digits=8), round(only(cells.surface_areas); digits=8))
+(27.0, 54.0)
+
+julia&gt; length(cells.face_areas)
+6
+
+julia&gt; all(cells.neighbours .== 1)
+true</code></pre><p><img src="../assets/voronoi-one-site.svg" alt="One-site periodic cube showing the cell and its six translated neighbours"/></p><p>Each face touches a translated image of the same generator. The columns of <code>shifts</code> are lattice image triples. The one-based <code>neighbours</code> are indices into the input frame, whereas <code>site_offsets</code> and <code>face_offsets</code> count faces and vertices from zero. To obtain one cell&#39;s first face and its Cartesian vertex displacements:</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+
+julia&gt; sys = seams_system_read(System(), Dseams.example_path(&quot;voronoi-one.lammpstrj&quot;));
+
+julia&gt; cells = seams_voronoi(sys);
+
+julia&gt; face = Int(cells.site_offsets[1]) + 1;
+
+julia&gt; start = Int(cells.face_offsets[face]) + 1;
+
+julia&gt; stop = Int(cells.face_offsets[face + 1]);
+
+julia&gt; size(cells.vertex_offsets[:, start:stop])
+(3, 4)</code></pre><p>The vertices are displacements from the generator site in angstrom. The engine expands its search until the geometry is certified. A zero seed radius estimates the starting search radius from the site density. For a water-filled pore, include the framework sites if they should bound the water cells, then select the water generator rows. The inverse cell volume measures local packing rather than phase identity.</p><h2 id="Measure-the-first-oxygen-shell-in-ice-Ih"><a class="docs-heading-anchor" href="#Measure-the-first-oxygen-shell-in-ice-Ih">Measure the first oxygen shell in ice Ih</a><a id="Measure-the-first-oxygen-shell-in-ice-Ih-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-the-first-oxygen-shell-in-ice-Ih" title="Permalink"></a></h2><p>The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1. Read those sites into a <code>System</code> before computing the radial distribution with the [d-SEAMS methods][dseams-paper]. The RDF <code>g</code> is dimensionless. It compares the number of neighbours in each shell with the number expected from the box-average density.</p><p>Use a range of 5 Å and 50 bins. The RDF reports bin centres in <code>r</code>. The running coordination counts neighbours within the outer edge of each corresponding bin. Here bin 35 ends at 3.5 Å, the first-shell boundary for this frame.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
 
 julia&gt; path = Dseams.example_path(&quot;ice1h.lammpstrj&quot;);
 
