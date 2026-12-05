@@ -71,6 +71,8 @@ two waters with non-consecutive atom IDs; only one directed bond meets
 the default geometry.
 
 ```jldoctest
+julia> using Dseams
+
 julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
 
 julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
@@ -98,6 +100,8 @@ This synthetic sequence has the bond present at 0 ps, absent at 0.5 ps,
 and present at 1 ps.
 
 ```jldoctest
+julia> using Dseams
+
 julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
 
 julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);

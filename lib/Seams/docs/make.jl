@@ -19,6 +19,8 @@ stripped == text || write(proj, stripped)
 using Documenter
 using Seams
 
+DocMeta.setdocmeta!(Seams, :DocTestSetup, :(using Seams); recursive = true)
+
 # GitHub's static page has no id for a #Lnn fragment, so a line link fails
 # the HTML checker. A commit that has not been pushed 404s as well. The
 # published file is the one on main. Paths are relative to the repository
