@@ -16,6 +16,8 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 ### Added
 
+- Expose certified periodic Voronoi volumes, surface areas, image-resolved faces
+  and vertices through the native Julia interface.
 - Expose directed hydrogen-bond geometry with persistent atom IDs and
   native streaming intermittent correlation and continuous survival.
 
