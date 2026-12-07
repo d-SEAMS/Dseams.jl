@@ -244,7 +244,9 @@ def apply(root, base_url):
         root / "sitemap.xml", encoding="utf-8", xml_declaration=True
     )
     (root / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\n"
+        "User-agent: *\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "Allow: /\n"
         f"Sitemap: {canonical_url(base_url, Path('sitemap.xml'))}\n",
         encoding="utf-8",
     )
@@ -357,6 +359,8 @@ def check(root, base_url, pages=None):
             re.M,
         ):
             errors.append("robots.txt has no custom-domain sitemap")
+        if "Content-Signal:" not in robots_text:
+            errors.append("robots.txt has no Content-Signal directive")
     errors.extend(published_url_errors(root, base_url))
     index = root / "index.html"
     if index.is_file():
