@@ -157,7 +157,7 @@ function _sym(name::Symbol)
     ptr != C_NULL && return ptr
     lock(_syms_lock) do
         get!(_syms, name) do
-            _sym(name)
+            dlsym(_so(), name)
         end
     end
 end
