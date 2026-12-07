@@ -53,7 +53,7 @@ ice_ih_path() = example_path("ice1h.lammpstrj")
 
 export System, seams_system_count, seams_system_read, seams_chill, seams_steinhardt, seams_cages, seams_signature_cages
 export seams_neighbours_knn, seams_rdf, seams_running_cn, seams_coordination, seams_hbonds
-export DirectedHbond, HbondLifetime, seams_directed_hbonds, seams_hbond_lifetime_push!, seams_hbond_lifetime_curve
+export DirectedHbond, HbondLifetime, seams_directed_hbonds, seams_hbond_lifetime_push!, seams_hbond_lifetime_curve, seams_hbond_lifetime_fit
 export seams_voronoi
 export seams_density_axis, seams_fingerprint, seams_contact_pairs, seams_domains, seams_prisms
 export seams_monolayer, seams_rings_vertices, seams_site_table
@@ -135,14 +135,31 @@ function set_library!(::Nothing)
 end
 
 # Julia 1.13 rejects a runtime library name inside ccall. The handle is
-# opened once and each call goes through the symbol pointer.
+# opened once and each symbol pointer is cached after the first lookup.
 const _dl = Ref{Ptr{Cvoid}}(C_NULL)
+const _syms_lock = ReentrantLock()
+const _syms = Dict{Symbol,Ptr{Cvoid}}()
 
 function _so()
     if _dl[] == C_NULL
-        _dl[] = dlopen(library_path())
+        lock(_syms_lock) do
+            if _dl[] == C_NULL
+                empty!(_syms)
+                _dl[] = dlopen(library_path())
+            end
+        end
     end
     _dl[]
+end
+
+function _sym(name::Symbol)
+    ptr = get(_syms, name, C_NULL)
+    ptr != C_NULL && return ptr
+    lock(_syms_lock) do
+        get!(_syms, name) do
+            _sym(name)
+        end
+    end
 end
 
 """
@@ -157,13 +174,13 @@ julia> VersionNumber(Dseams.engine_version()) >= v"2.14.0"
 true
 ```
 """
-engine_version() = unsafe_string(ccall(dlsym(_so(), :seams_lang_version), Ptr{Cchar}, ()))
+engine_version() = unsafe_string(ccall(_sym(:seams_lang_version), Ptr{Cchar}, ()))
 
 _need_file(path) = isfile(path) || error("no trajectory at $(repr(path))")
 
 function _check(code::Integer)
     code == 0 && return
-    err = unsafe_string(ccall(dlsym(_so(), :seams_last_error), Ptr{Cchar}, ()))
+    err = unsafe_string(ccall(_sym(:seams_last_error), Ptr{Cchar}, ()))
     isempty(err) && (err = "dseams call failed")
     throw(SeamsError(err))
 end
@@ -291,7 +308,7 @@ mutable struct Frame
         frame = new(ptr)
         finalizer(frame) do f
             f.ptr == C_NULL && return
-            ccall(dlsym(_so(), :seams_frame_free), Cvoid, (Ptr{Cvoid},), f.ptr)
+            ccall(_sym(:seams_frame_free), Cvoid, (Ptr{Cvoid},), f.ptr)
             f.ptr = C_NULL
         end
         frame
@@ -387,7 +404,7 @@ supported; PDB, GRO, and other chemfiles formats are counted when
 """
 function nframes(path::AbstractString)
     _need_file(path)
-    n = ccall(dlsym(_so(), :seams_path_nframes), Cint, (Cstring,), path)
+    n = ccall(_sym(:seams_path_nframes), Cint, (Cstring,), path)
     n < 0 && _check(1)
     Int(n)
 end
@@ -419,7 +436,7 @@ function read_frame(path::AbstractString; frame::Integer = 1, type::Integer = 0)
     count = nframes(path)
     count == 0 || frame <= count || throw(SeamsError("frame $(frame) is past the last frame in this file"))
     ptr = ccall(
-        dlsym(_so(), :seams_frame_read),
+        _sym(:seams_frame_read),
         Ptr{Cvoid},
         (Cstring, Cint, Cint),
         path,
@@ -435,7 +452,7 @@ end
 
 Number of atoms in `frame`.
 """
-nop(frame::Frame) = Int(ccall(dlsym(_so(), :seams_frame_nop), Cint, (Ptr{Cvoid},), frame.ptr))
+nop(frame::Frame) = Int(ccall(_sym(:seams_frame_nop), Cint, (Ptr{Cvoid},), frame.ptr))
 
 """
     chill_plus(frame; cutoff = 3.5, type = 0, graph = "cutoff")
@@ -451,7 +468,7 @@ function chill_plus(frame::Frame; cutoff::Real = 3.5, type::Integer = 0, graph::
     labels = Vector{Cint}(undef, n)
     counts = Vector{Cint}(undef, 9)
     code = ccall(
-        dlsym(_so(), :seams_frame_chill_plus),
+        _sym(:seams_frame_chill_plus),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Cstring, Ptr{Cint}, Ptr{Cint}),
         frame.ptr,
@@ -493,7 +510,7 @@ function cages(frame::Frame; cutoff::Real = 3.5, type::Integer = 0, k::Integer =
     n_water = Ref{Cint}(0)
     n_both = Ref{Cint}(0)
     code = ccall(
-        dlsym(_so(), :seams_frame_cages),
+        _sym(:seams_frame_cages),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Cint, Cstring, Cint, Ptr{Cint}, Ptr{Cint}, Ptr{Cint}, Ptr{Cint}, Ptr{Cint}),
         frame.ptr,
@@ -523,7 +540,7 @@ is the four nearest neighbours and is not bounded by `cutoff`.
 """
 function neighbour_pairs(frame::Frame; cutoff::Real = 3.5, type::Integer = 0, graph::AbstractString = "cutoff")
     code = ccall(
-        dlsym(_so(), :seams_frame_neighbours),
+        _sym(:seams_frame_neighbours),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Cstring),
         frame.ptr,
@@ -532,7 +549,7 @@ function neighbour_pairs(frame::Frame; cutoff::Real = 3.5, type::Integer = 0, gr
         graph,
     )
     _check(code)
-    Int(ccall(dlsym(_so(), :seams_frame_neighbour_pairs), Cint, (Ptr{Cvoid},), frame.ptr))
+    Int(ccall(_sym(:seams_frame_neighbour_pairs), Cint, (Ptr{Cvoid},), frame.ptr))
 end
 
 """
@@ -546,7 +563,7 @@ histogram.
 function primitive_rings(frame::Frame; cutoff::Real = 3.5, type::Integer = 0, graph::AbstractString = "mutual", max_depth::Integer = 6)
     counts = zeros(Cint, max_depth + 1)
     code = ccall(
-        dlsym(_so(), :seams_frame_rings),
+        _sym(:seams_frame_rings),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Cstring, Cint, Ptr{Cint}, Cint),
         frame.ptr,
@@ -578,7 +595,7 @@ function steinhardt(frame::Frame, order_l::Integer; cutoff::Real = 3.5, type::In
     # No graph argument is the cutoff shell. A name selects that graph.
     code = if graph === nothing
         ccall(
-            dlsym(_so(), :seams_frame_steinhardt),
+            _sym(:seams_frame_steinhardt),
             Cint,
             (Ptr{Cvoid}, Cdouble, Cint, Cint, Ptr{Cdouble}, Ptr{Cdouble}),
             frame.ptr,
@@ -590,7 +607,7 @@ function steinhardt(frame::Frame, order_l::Integer; cutoff::Real = 3.5, type::In
         )
     else
         ccall(
-            dlsym(_so(), :seams_frame_steinhardt_graph),
+            _sym(:seams_frame_steinhardt_graph),
             Cint,
             (Ptr{Cvoid}, Cdouble, Cint, Cint, Cstring, Ptr{Cdouble}, Ptr{Cdouble}),
             frame.ptr,
@@ -616,7 +633,7 @@ function signature_cages(frame::Frame, spec::AbstractString; cutoff::Real = 3.5,
     n_cages = Ref{Cint}(0)
     n_atoms = Ref{Cint}(0)
     code = ccall(
-        dlsym(_so(), :seams_frame_signature),
+        _sym(:seams_frame_signature),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Cstring, Cstring, Ptr{Cint}, Ptr{Cint}),
         frame.ptr,
@@ -641,7 +658,7 @@ none does, when a frame has no water, or when `dt` is not positive.
 function jump_tau90(first::Frame, second::Frame, dt::Real = 1.0; oxygen_type::Integer = 1, hydrogen_type::Integer = 2)
     tau = Ref{Cdouble}(0.0)
     code = ccall(
-        dlsym(_so(), :seams_frames_jump_tau90),
+        _sym(:seams_frames_jump_tau90),
         Cint,
         (Ptr{Cvoid}, Ptr{Cvoid}, Cdouble, Cint, Cint, Ptr{Cdouble}),
         first.ptr,
@@ -666,7 +683,7 @@ function symmetry(frame::Frame; shell_rmsd::Real = 0.12)
     n = nop(frame)
     labels = Vector{Cint}(undef, n)
     code = ccall(
-        dlsym(_so(), :seams_frame_symmetry),
+        _sym(:seams_frame_symmetry),
         Cint,
         (Ptr{Cvoid}, Cdouble, Ptr{Cint}),
         frame.ptr,
@@ -691,7 +708,7 @@ function q4_q6(frame::Frame; cutoff::Real = 3.5, type::Integer = 0)
     q4bar = Vector{Cdouble}(undef, n)
     q6bar = Vector{Cdouble}(undef, n)
     code = ccall(
-        dlsym(_so(), :seams_frame_q4_q6),
+        _sym(:seams_frame_q4_q6),
         Cint,
         (Ptr{Cvoid}, Cdouble, Cint, Ptr{Cdouble}, Ptr{Cdouble}, Ptr{Cdouble}, Ptr{Cdouble}),
         frame.ptr,

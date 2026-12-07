@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add and validate search metadata on every generated Documenter page."""
+"""Add and validate search and plain-text index metadata on generated Documenter pages."""
 
 import argparse
 import html
@@ -20,6 +20,20 @@ SITE_NAME = "Dseams.jl documentation"
 SOCIAL_IMAGE = "https://dseams.info/images/og-card.png"
 START = "<!-- dseams-seo:start -->"
 END = "<!-- dseams-seo:end -->"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def package_version():
+    project = REPO_ROOT / "Project.toml"
+    if project.is_file():
+        match = re.search(
+            r'^version\s*=\s*"([^"]+)"',
+            project.read_text(encoding="utf-8"),
+            re.M,
+        )
+        if match:
+            return match.group(1)
+    return ""
 
 
 def canonical_url(base_url, relative):
@@ -32,7 +46,7 @@ def canonical_url(base_url, relative):
 
 
 # Documenter used to publish the manual at /dev/. Main is the site root and a
-# tag is /vX.Y.Z/. llms.txt, the sitemap and robots.txt all use that base.
+# tag is /vX.Y.Z/. llms.txt, llms-full.txt, the sitemap and robots.txt all use that base.
 DOCS_PREFIX = re.compile(
     r"https://julia\.dseams\.info/(?:dev/|v[0-9]+\.[0-9]+\.[0-9]+/)?"
 )
@@ -58,6 +72,30 @@ def publish_llms(root, base_url):
         raise ValueError("llms.txt still links to /dev/")
     path.write_text(rewritten, encoding="utf-8")
 
+    # Build llms-full.txt by bundling llms.txt, README.md, and manual markdown sources.
+    sections = [rewritten.strip()]
+    readme = REPO_ROOT / "README.md"
+    if readme.is_file():
+        sections.append(
+            "---\n\n<!-- source: README.md -->\n\n"
+            + rewrite_docs_urls(readme.read_text(encoding="utf-8").strip(), base_url)
+        )
+    docs_src = REPO_ROOT / "docs" / "src"
+    if docs_src.is_dir():
+        for name in ("index.md", "getting-started.md", "examples.md", "api.md"):
+            page = docs_src / name
+            if page.is_file():
+                sections.append(
+                    f"---\n\n<!-- source: docs/src/{name} -->\n\n"
+                    + rewrite_docs_urls(
+                        page.read_text(encoding="utf-8").strip(), base_url
+                    )
+                )
+    full_text = "\n\n".join(sections) + "\n"
+    if DEV_DOCS.search(full_text):
+        raise ValueError("llms-full.txt still links to /dev/")
+    (root / "llms-full.txt").write_text(full_text, encoding="utf-8")
+
 
 def outside_base(url, base):
     if not url.startswith(base):
@@ -71,7 +109,7 @@ def outside_base(url, base):
 def published_url_errors(root, base_url):
     base = published_base(base_url)
     errors = []
-    for name in ("llms.txt", "sitemap.xml", "robots.txt"):
+    for name in ("llms.txt", "llms-full.txt", "sitemap.xml", "robots.txt"):
         path = root / name
         if not path.is_file():
             if name == "llms.txt":
@@ -125,45 +163,49 @@ def strip_metadata(text):
     return text
 
 
-def metadata(title, description, canonical, sitemap):
+def metadata(title, description, canonical, sitemap, llms_url, version):
+    app_node = {
+        "@type": "SoftwareApplication",
+        "name": "Dseams.jl",
+        "applicationCategory": "ScientificApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "url": canonical,
+        "citation": DOI,
+    }
+    code_node = {
+        "@type": "SoftwareSourceCode",
+        "name": "Dseams.jl",
+        "codeRepository": REPOSITORY,
+        "programmingLanguage": "Julia",
+        "url": REPOSITORY,
+        "citation": DOI,
+    }
+    if version:
+        app_node["softwareVersion"] = version
+        code_node["version"] = version
     graph = {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "SoftwareApplication",
-                "name": "Dseams.jl",
-                "applicationCategory": "ScientificApplication",
-                "operatingSystem": "Linux, macOS, Windows",
-                "url": canonical,
-                "citation": DOI,
-            },
-            {
-                "@type": "SoftwareSourceCode",
-                "name": "Dseams.jl",
-                "codeRepository": REPOSITORY,
-                "programmingLanguage": "Julia",
-                "url": REPOSITORY,
-                "citation": DOI,
-            },
-        ],
+        "@graph": [app_node, code_node],
     }
     title = html.escape(title, quote=True)
     description = html.escape(description, quote=True)
     canonical = html.escape(canonical, quote=True)
     sitemap = html.escape(sitemap, quote=True)
+    llms_url = html.escape(llms_url, quote=True)
     return "\n".join(
         [
             START,
             f'<meta name="description" content="{description}">',
             f'<link rel="canonical" href="{canonical}">',
             f'<link rel="sitemap" type="application/xml" href="{sitemap}">',
+            f'<link rel="alternate" type="text/plain" title="LLMs Index" href="{llms_url}">',
             '<meta property="og:type" content="website">',
             f'<meta property="og:site_name" content="{html.escape(SITE_NAME, quote=True)}">',
             f'<meta property="og:title" content="{title}">',
             f'<meta property="og:description" content="{description}">',
             f'<meta property="og:url" content="{canonical}">',
             f'<meta property="og:image" content="{SOCIAL_IMAGE}">',
-            '<meta name="twitter:card" content="summary">',
+            '<meta name="twitter:card" content="summary_large_image">',
             f'<meta name="twitter:title" content="{title}">',
             f'<meta name="twitter:description" content="{description}">',
             f'<meta name="twitter:image" content="{SOCIAL_IMAGE}">',
@@ -179,6 +221,10 @@ def apply(root, base_url):
     pages = sorted(root.rglob("*.html"))
     if not pages:
         raise ValueError(f"no HTML pages found in {root}")
+    version = package_version()
+    sitemap_url = canonical_url(base_url, Path("sitemap.xml"))
+    llms_url = canonical_url(base_url, Path("llms.txt"))
+    llms_full_url = canonical_url(base_url, Path("llms-full.txt"))
     titles = {}
     prepared = []
     for path in pages:
@@ -219,7 +265,9 @@ def apply(root, base_url):
                 title,
                 description,
                 canonical,
-                canonical_url(base_url, Path("sitemap.xml")),
+                sitemap_url,
+                llms_url,
+                version,
             )
             + "\n</head>",
             text,
@@ -244,8 +292,14 @@ def apply(root, base_url):
         root / "sitemap.xml", encoding="utf-8", xml_declaration=True
     )
     (root / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\n"
-        f"Sitemap: {canonical_url(base_url, Path('sitemap.xml'))}\n",
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "\n"
+        f"Sitemap: {sitemap_url}\n"
+        "\n"
+        f"# Markdown index: {llms_url}\n"
+        f"# Full documentation: {llms_full_url}\n",
         encoding="utf-8",
     )
     publish_llms(root, base_url)

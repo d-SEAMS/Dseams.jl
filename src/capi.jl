@@ -11,15 +11,30 @@ end
 Base.showerror(io::IO, err::SeamsError) = print(io, err.message)
 
 const _seams_dl = Ref{Ptr{Cvoid}}(C_NULL)
+const _seams_syms_lock = ReentrantLock()
+const _seams_syms = Dict{Symbol,Ptr{Cvoid}}()
 
 function _seams_so()
     if _seams_dl[] == C_NULL
-        _seams_dl[] = dlopen(capi_library_path())
+        lock(_seams_syms_lock) do
+            if _seams_dl[] == C_NULL
+                empty!(_seams_syms)
+                _seams_dl[] = dlopen(capi_library_path())
+            end
+        end
     end
     _seams_dl[]
 end
 
-_seams_sym(name::Symbol) = dlsym(_seams_so(), name)
+function _seams_sym(name::Symbol)
+    ptr = get(_seams_syms, name, C_NULL)
+    ptr != C_NULL && return ptr
+    lock(_seams_syms_lock) do
+        get!(_seams_syms, name) do
+            dlsym(_seams_so(), name)
+        end
+    end
+end
 
 function _seams_check(code::Integer, handle::Ptr{Cvoid}=C_NULL)
     code == 0 && return
@@ -180,52 +195,75 @@ function seams_neighbours_knn(sys::System; k::Integer=4, cutoff::Real=3.5, mutua
 end
 
 """
-    seams_rdf(sys; rmax=6.0, bins=8)
+    seams_rdf(sys; rmax=6.0, bins=8, type_i=0, type_j=0)
 
 Partial radial distribution. Returns `(r, g, volume)`. `r` is angstrom.
 """
-function seams_rdf(sys::System; rmax::Real=6.0, bins::Integer=8)
+function seams_rdf(sys::System; rmax::Real=6.0, bins::Integer=8,
+                   type_i::Integer=0, type_j::Integer=0)
     n_out = Ref{Csize_t}(0)
     volume = Ref{Float64}(0.0)
+    if bins > 0
+        r = Vector{Float64}(undef, Int(bins))
+        g = Vector{Float64}(undef, Int(bins))
+        _seams_check(ccall(_seams_sym(:seams_rdf), Cint,
+                           (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Ptr{Cint}, Csize_t, Ptr{Csize_t}, Ptr{Float64}),
+                           sys.ptr, rmax, bins, type_i, type_j, r, g, C_NULL, length(r), n_out, volume), sys.ptr)
+        n = Int(n_out[])
+        n < length(r) && (resize!(r, n); resize!(g, n))
+        return r, g, volume[]
+    end
     _seams_check(ccall(_seams_sym(:seams_rdf), Cint,
                        (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Ptr{Cint}, Csize_t, Ptr{Csize_t}, Ptr{Float64}),
-                       sys.ptr, rmax, bins, 0, 0, C_NULL, C_NULL, C_NULL, 0, n_out, volume), sys.ptr)
+                       sys.ptr, rmax, bins, type_i, type_j, C_NULL, C_NULL, C_NULL, 0, n_out, volume), sys.ptr)
     r = Vector{Float64}(undef, n_out[])
     g = Vector{Float64}(undef, n_out[])
     _seams_check(ccall(_seams_sym(:seams_rdf), Cint,
                        (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Ptr{Cint}, Csize_t, Ptr{Csize_t}, Ptr{Float64}),
-                       sys.ptr, rmax, bins, 0, 0, r, g, C_NULL, n_out[], n_out, C_NULL), sys.ptr)
+                       sys.ptr, rmax, bins, type_i, type_j, r, g, C_NULL, n_out[], n_out, C_NULL), sys.ptr)
     return r, g, volume[]
 end
 
 """
-    seams_running_cn(sys; rmax=6.0, bins=8)
+    seams_running_cn(sys; rmax=6.0, bins=8, type_i=0, type_j=0)
 
 Running coordination number along the partial RDF.
 """
-function seams_running_cn(sys::System; rmax::Real=6.0, bins::Integer=8)
+function seams_running_cn(sys::System; rmax::Real=6.0, bins::Integer=8,
+                          type_i::Integer=0, type_j::Integer=0)
     n_out = Ref{Csize_t}(0)
+    if bins > 0
+        r = Vector{Float64}(undef, Int(bins))
+        cn = Vector{Float64}(undef, Int(bins))
+        _seams_check(ccall(_seams_sym(:seams_running_cn), Cint,
+                           (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Csize_t, Ptr{Csize_t}),
+                           sys.ptr, rmax, bins, type_i, type_j, r, cn, length(cn), n_out), sys.ptr)
+        n = Int(n_out[])
+        n < length(cn) && resize!(cn, n)
+        return cn
+    end
     _seams_check(ccall(_seams_sym(:seams_running_cn), Cint,
                        (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Csize_t, Ptr{Csize_t}),
-                       sys.ptr, rmax, bins, 0, 0, C_NULL, C_NULL, 0, n_out), sys.ptr)
+                       sys.ptr, rmax, bins, type_i, type_j, C_NULL, C_NULL, 0, n_out), sys.ptr)
     r = Vector{Float64}(undef, n_out[])
     cn = Vector{Float64}(undef, n_out[])
     _seams_check(ccall(_seams_sym(:seams_running_cn), Cint,
                        (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Csize_t, Ptr{Csize_t}),
-                       sys.ptr, rmax, bins, 0, 0, r, cn, n_out[], n_out), sys.ptr)
+                       sys.ptr, rmax, bins, type_i, type_j, r, cn, n_out[], n_out), sys.ptr)
     return cn
 end
 
 """
-    seams_coordination(sys; rmax=3.5, bins=8)
+    seams_coordination(sys; rmax=3.5, bins=8, type_i=0, type_j=0)
 
 Coordination number integrated to `rmax` angstrom.
 """
-function seams_coordination(sys::System; rmax::Real=3.5, bins::Integer=8)
+function seams_coordination(sys::System; rmax::Real=3.5, bins::Integer=8,
+                            type_i::Integer=0, type_j::Integer=0)
     cn = Ref{Float64}(0.0)
     _seams_check(ccall(_seams_sym(:seams_coordination), Cint,
                        (Ptr{Cvoid}, Cdouble, Cint, Cint, Cint, Ptr{Float64}),
-                       sys.ptr, rmax, bins, 0, 0, cn), sys.ptr)
+                       sys.ptr, rmax, bins, type_i, type_j, cn), sys.ptr)
     return cn[]
 end
 
@@ -457,6 +495,47 @@ function seams_hbond_lifetime_curve(lifetime::HbondLifetime)
     end
 end
 
+"""
+    seams_hbond_lifetime_fit(lifetime; t_start=0.0, t_end=0.0)
+
+Fit integrated and single-exponential relaxation times for the
+intermittent `C_HB(t)` and continuous `S_HB(t)` curves accumulated in
+`lifetime`. Setting both `t_start` and `t_end` to `0.0` fits across the
+full available lag window. Returns `(; tau_c_int, tau_c_exp, tau_s_int, tau_s_exp)`.
+
+```jldoctest
+julia> lifetime = HbondLifetime(2, 0.5);
+
+julia> seams_hbond_lifetime_push!(lifetime, [11], [21]);
+
+julia> seams_hbond_lifetime_push!(lifetime, [11], [21]);
+
+julia> seams_hbond_lifetime_push!(lifetime, Int[], Int[]);
+
+julia> fit = seams_hbond_lifetime_fit(lifetime);
+
+julia> fit.tau_c_int > 0
+true
+```
+"""
+function seams_hbond_lifetime_fit(lifetime::HbondLifetime;
+                                  t_start::Real=0.0, t_end::Real=0.0)
+    tau_c_int = Ref{Float64}(0.0)
+    tau_c_exp = Ref{Float64}(0.0)
+    tau_s_int = Ref{Float64}(0.0)
+    tau_s_exp = Ref{Float64}(0.0)
+    GC.@preserve lifetime begin
+        ptr = _lifetime_ptr(lifetime)
+        _seams_check(ccall(_seams_sym(:seams_hbond_tcf_fit), Cint,
+                           (Ptr{Cvoid}, Cdouble, Cdouble, Ptr{Cdouble},
+                            Ptr{Cdouble}, Ptr{Cdouble}, Ptr{Cdouble}),
+                           ptr, Float64(t_start), Float64(t_end),
+                           tau_c_int, tau_c_exp, tau_s_int, tau_s_exp), ptr)
+    end
+    return (; tau_c_int=tau_c_int[], tau_c_exp=tau_c_exp[],
+            tau_s_int=tau_s_int[], tau_s_exp=tau_s_exp[])
+end
+
 # Layout of the borrowed C view. Copy arrays before destroying its owner.
 struct _VoronoiView
     n_sites::Csize_t
@@ -537,6 +616,16 @@ Number density along one cell axis. Returns the density column.
 """
 function seams_density_axis(sys::System; type::Integer=0, bins::Integer=4, axis::Integer=2)
     n_out = Ref{Csize_t}(0)
+    if bins > 0
+        z = Vector{Float64}(undef, Int(bins))
+        rho = Vector{Float64}(undef, Int(bins))
+        _seams_check(ccall(_seams_sym(:seams_density_axis), Cint,
+                           (Ptr{Cvoid}, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Csize_t, Ptr{Csize_t}),
+                           sys.ptr, type, bins, axis, z, rho, length(rho), n_out), sys.ptr)
+        n = Int(n_out[])
+        n < length(rho) && resize!(rho, n)
+        return rho
+    end
     _seams_check(ccall(_seams_sym(:seams_density_axis), Cint,
                        (Ptr{Cvoid}, Cint, Cint, Cint, Ptr{Float64}, Ptr{Float64}, Csize_t, Ptr{Csize_t}),
                        sys.ptr, type, bins, axis, C_NULL, C_NULL, 0, n_out), sys.ptr)

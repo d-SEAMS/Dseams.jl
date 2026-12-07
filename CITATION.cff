@@ -12,7 +12,7 @@ version: "2.16.3"
 date-released: 2026-11-17
 license: MIT
 repository-code: "https://github.com/d-SEAMS/Dseams.jl"
-url: "https://docs.dseams.info"
+url: "https://julia.dseams.info"
 authors:
   - family-names: Goswami
     given-names: Rohit

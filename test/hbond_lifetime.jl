@@ -20,9 +20,13 @@
     @test curve.intermittent == [1.0, 0.0, 1.0]
     @test curve.continuous == [1.0, 0.0, 0.0]
     @test curve.n_origins == [3, 2, 1]
+    fit = seams_hbond_lifetime_fit(life)
+    @test isfinite(fit.tau_c_int) && fit.tau_c_int >= 0.0
+    @test isfinite(fit.tau_s_int) && fit.tau_s_int >= 0.0
     @test_throws ArgumentError seams_hbond_lifetime_push!(life, [11], Int[])
     close(life)
     @test_throws SeamsError seams_hbond_lifetime_curve(life)
+    @test_throws SeamsError seams_hbond_lifetime_fit(life)
 
     @test_throws ArgumentError HbondLifetime(-1, 0.5)
     @test_throws ArgumentError HbondLifetime(1, 0.5; origin_stride=0)

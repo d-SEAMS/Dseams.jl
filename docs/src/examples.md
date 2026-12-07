@@ -149,8 +149,13 @@ for i in 1:nframes(path)
     seams_hbond_lifetime_push!(lifetime, edges)
 end
 curve = seams_hbond_lifetime_curve(lifetime)
+fit = seams_hbond_lifetime_fit(lifetime)
 close(lifetime)
 ```
+
+`seams_hbond_lifetime_fit(lifetime; t_start=0.0, t_end=0.0)` returns integrated
+and single-exponential relaxation times `(; tau_c_int, tau_c_exp, tau_s_int,
+tau_s_exp)` for the intermittent `C_HB(t)` and continuous `S_HB(t)` curves.
 
 ## Measure periodic Voronoi geometry
 
