@@ -3,17 +3,18 @@
 <meta name="description" content="Examples · Dseams.jl Molecular Trajectory Analysis. Julia documentation for d-SEAMS molecular trajectory analysis, including ice classification, clathrate cages, and primitive rings.">
 <link rel="canonical" href="https://julia.dseams.info/examples/">
 <link rel="sitemap" type="application/xml" href="https://julia.dseams.info/sitemap.xml">
+<link rel="alternate" type="text/plain" title="LLMs Index" href="https://julia.dseams.info/llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dseams.jl documentation">
 <meta property="og:title" content="Examples · Dseams.jl Molecular Trajectory Analysis">
 <meta property="og:description" content="Examples · Dseams.jl Molecular Trajectory Analysis. Julia documentation for d-SEAMS molecular trajectory analysis, including ice classification, clathrate cages, and primitive rings.">
 <meta property="og:url" content="https://julia.dseams.info/examples/">
 <meta property="og:image" content="https://dseams.info/images/og-card.png">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Examples · Dseams.jl Molecular Trajectory Analysis">
 <meta name="twitter:description" content="Examples · Dseams.jl Molecular Trajectory Analysis. Julia documentation for d-SEAMS molecular trajectory analysis, including ice classification, clathrate cages, and primitive rings.">
 <meta name="twitter:image" content="https://dseams.info/images/og-card.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"Dseams.jl","applicationCategory":"ScientificApplication","operatingSystem":"Linux, macOS, Windows","url":"https://julia.dseams.info/examples/","citation":"https://doi.org/10.1021/acs.jcim.0c00031"},{"@type":"SoftwareSourceCode","name":"Dseams.jl","codeRepository":"https://github.com/d-SEAMS/Dseams.jl","programmingLanguage":"Julia","url":"https://github.com/d-SEAMS/Dseams.jl","citation":"https://doi.org/10.1021/acs.jcim.0c00031"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"Dseams.jl","applicationCategory":"ScientificApplication","operatingSystem":"Linux, macOS, Windows","url":"https://julia.dseams.info/examples/","citation":"https://doi.org/10.1021/acs.jcim.0c00031","softwareVersion":"2.16.3"},{"@type":"SoftwareSourceCode","name":"Dseams.jl","codeRepository":"https://github.com/d-SEAMS/Dseams.jl","programmingLanguage":"Julia","url":"https://github.com/d-SEAMS/Dseams.jl","citation":"https://doi.org/10.1021/acs.jcim.0c00031","version":"2.16.3"}]}</script>
 <!-- dseams-seo:end -->
 </head><body><nav class="dseams-family" aria-label="d-SEAMS">
   <a class="dseams-family__brand" href="https://dseams.info/">d-SEAMS</a>
@@ -140,7 +141,8 @@ for i in 1:nframes(path)
     seams_hbond_lifetime_push!(lifetime, edges)
 end
 curve = seams_hbond_lifetime_curve(lifetime)
-close(lifetime)</code></pre><h2 id="Measure-periodic-Voronoi-geometry"><a class="docs-heading-anchor" href="#Measure-periodic-Voronoi-geometry">Measure periodic Voronoi geometry</a><a id="Measure-periodic-Voronoi-geometry-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-periodic-Voronoi-geometry" title="Permalink"></a></h2><p>The ordinary Voronoi cell contains the positions closest to a site. The [d-SEAMS methods][dseams-paper] construct certified periodic cells with image-resolved faces. The <a href="https://doi.org/10.1063/1.3215722">VORO++ paper</a> describes the reference periodic construction.</p><p>A one-site 3 Å cube fills exactly one cell.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
+fit = seams_hbond_lifetime_fit(lifetime)
+close(lifetime)</code></pre><p><code>seams_hbond_lifetime_fit(lifetime; t_start=0.0, t_end=0.0)</code> returns integrated and single-exponential relaxation times <code>(; tau_c_int, tau_c_exp, tau_s_int, tau_s_exp)</code> for the intermittent <code>C_HB(t)</code> and continuous <code>S_HB(t)</code> curves.</p><h2 id="Measure-periodic-Voronoi-geometry"><a class="docs-heading-anchor" href="#Measure-periodic-Voronoi-geometry">Measure periodic Voronoi geometry</a><a id="Measure-periodic-Voronoi-geometry-1"></a><a class="docs-heading-anchor-permalink" href="#Measure-periodic-Voronoi-geometry" title="Permalink"></a></h2><p>The ordinary Voronoi cell contains the positions closest to a site. The [d-SEAMS methods][dseams-paper] construct certified periodic cells with image-resolved faces. The <a href="https://doi.org/10.1063/1.3215722">VORO++ paper</a> describes the reference periodic construction.</p><p>A one-site 3 Å cube fills exactly one cell.</p><pre><code class="language-julia-repl hljs">julia&gt; using Dseams
 
 julia&gt; sys = seams_system_read(System(), Dseams.example_path(&quot;voronoi-one.lammpstrj&quot;));
 

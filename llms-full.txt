@@ -1,0 +1,615 @@
+# Dseams.jl
+
+> Dseams is the Julia front for the d-SEAMS engine: CHILL+, primitive rings, ice and clathrate cages, Steinhardt order parameters and shell symmetry on LAMMPS, XYZ, and optional chemfiles / readcon-core trajectories.
+
+The package is `Dseams`. It calls `libseams_lang`, the C ABI of the d-SEAMS engine, through `ccall`, and gets the library from `libseams_jll` or from a local build named by `SEAMS_LANG_LIB`. Julia 1.10 or newer. The engine, its C API and its documentation site are in d-SEAMS/seams-core; this repository holds only Julia code. Each manual link below is a page of the Documenter site at https://julia.dseams.info/, and the source markdown of each page is under `docs/src` in the repository. Contributor instructions are in the contributing guide at the repository root, next to README.md.
+
+## Manual
+
+- [Dseams](https://julia.dseams.info/): What Dseams computes, how it relates to Seams, how the engine library is found, and the example data.
+- [Getting started](https://julia.dseams.info/getting-started/): Build the engine, configure Dseams, and run a smoke test.
+- [Examples](https://julia.dseams.info/examples/): The scripts in `examples/`, which the tests run, with the census line each prints.
+- [API](https://julia.dseams.info/api/): Docstrings of every exported function, each with a doctest.
+- [Full manual bundle](https://julia.dseams.info/llms-full.txt): Single-file concatenation of this index, README, and every manual page for offline reading and single-context ingestion.
+- [Julia chapter of the book](https://docs.dseams.info/stable/julia.html): The Julia front in the d-SEAMS documentation.
+- [Video walk-through](https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f): A video walk-through of the Julia package.
+
+## Project
+
+- [README](https://github.com/d-SEAMS/Dseams.jl/blob/main/README.md): Quick start, a local engine build, layout, development and release order.
+- [Repository root](https://github.com/d-SEAMS/Dseams.jl): The contributing guide: layout, test commands, how seams-core and libseams_jll are pinned and found, commit and changelog conventions.
+- [CHANGELOG.md](https://github.com/d-SEAMS/Dseams.jl/blob/main/CHANGELOG.md): Changes by release, Keep a Changelog format.
+- [Seams](https://github.com/d-SEAMS/Dseams.jl/tree/main/lib/Seams): Unregistered example package over the stable `libseams` C API.
+
+## Engine
+
+- [seams-core](https://github.com/d-SEAMS/seams-core): The C++ engine, the C API (`include/seams.h`), the C ABI for language fronts (`bindings/cxx/seams_lang.h`), and the `libseams_jll` Yggdrasil recipe.
+- [d-SEAMS documentation](https://docs.dseams.info): Engine manual, analysis methods, CLI and tutorials.
+
+## Other language fronts
+
+- [PydSEAMSlib](https://github.com/d-SEAMS/PydSEAMSlib): Python.
+- [dseams-r](https://github.com/d-SEAMS/dseams-r): R.
+- [dseams-rs](https://github.com/d-SEAMS/dseams-rs): Rust.
+- [dseams-fortran](https://github.com/d-SEAMS/dseams-fortran): Fortran (fpm).
+- [yodaStruct](https://github.com/d-SEAMS/yodaStruct): Lua and Fennel.
+
+---
+
+<!-- source: README.md -->
+
+# Dseams
+
+Julia front for the [d-SEAMS](https://docs.dseams.info) engine: CHILL+,
+primitive rings, ice cages, Steinhardt parameters and shell symmetry on
+LAMMPS trajectories. The engine comes from `libseams_jll`, built from
+[seams-core](https://github.com/d-SEAMS/seams-core).
+
+```julia
+using Dseams
+f = read_frame(Dseams.ice_ih_path(); type = -1)
+chill_plus(f; graph = "cutoff").counts["hexagonal"]   # 128
+```
+
+## Documentation
+
+- Manual, with the examples and the API reference:
+  <https://julia.dseams.info/>
+- The Julia chapter of the d-SEAMS book:
+  <https://docs.dseams.info/stable/julia.html>
+- A video walk-through of the package:
+  <https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f>
+
+## A local engine build
+
+Dseams and `libseams_jll` are not in the General registry yet. Until they
+are, develop the stand-in JLL (it has no binaries) and name the
+`libseams_lang` of a seams-core build (`ninja -C build
+bindings/libseams_lang.so src/libseams.so` in a configured seams-core
+checkout):
+
+```sh
+export SEAMS_LANG_LIB=/path/to/seams-core/build/bindings/libseams_lang.so
+export SEAMS_LIB=/path/to/seams-core/build/src/libseams.so
+julia --project=. dev/develop_jll.jl
+julia --project=. -e 'using Pkg; Pkg.test()'
+```
+
+`SEAMS_LANG_LIB` takes precedence over the `libseams_lang` preference
+that `Dseams.set_library!` writes, and either one keeps `libseams_jll`
+from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
+behind the re-exported `seams_*` calls. Without overrides, those calls
+use the matching library from `libseams_jll`.
+
+Two more settings turn on checks against a seams-core checkout:
+`DSEAMS_ROOT` (the larger trajectories in `input/traj`), and
+`SEAMS_CPP_ORACLE` with `SEAMS_SOURCE_ROOT` (the `binding_oracle` program
+in `build/bindings` compares the `seams.h` calls with the C++ census).
+`.github/workflows/CI.yml` sets all of them.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `Project.toml`, `src/`, `test/`, `data/` | Dseams, the registered package |
+| `docs/` | Dseams manual (`julia --project=docs docs/make.jl`), published with `llms.txt` |
+| `examples/` | Scripts from the seams-core docs; `test/examples.jl` runs them |
+| `dev/` | `develop_jll.jl` and the stand-in `libseams_jll` |
+| `lib/Seams/` | Seams, an unregistered example of the `libseams` C API |
+
+`src/capi.jl` and `lib/Seams/src/capi.jl` are the same file, as are the
+two `test/cpp_match.jl`; the Dseams tests fail when they differ.
+
+## Development
+
+Dseams.jl holds only Julia code. The engine, its C API (`include/seams.h`)
+and the C ABI that Dseams calls (`bindings/cxx/seams_lang.h`) are in
+[d-SEAMS/seams-core](https://github.com/d-SEAMS/seams-core), together
+with the Yggdrasil recipe for `libseams_jll`. A change to analysis
+results goes there first; this repository then moves to the released
+engine. The contributing guide at the repository root has the
+conventions, and `CHANGELOG.md` the changes by release.
+
+To work against a local seams-core checkout, build its libraries and
+point the package at them:
+
+```sh
+cd /path/to/seams-core
+meson setup bbdir
+ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
+
+cd /path/to/Dseams.jl
+CORE=/path/to/seams-core
+export SEAMS_LANG_LIB=$CORE/bbdir/bindings/libseams_lang.so
+export SEAMS_LIB=$CORE/bbdir/src/libseams.so
+export DSEAMS_ROOT=$CORE SEAMS_SOURCE_ROOT=$CORE
+export SEAMS_CPP_ORACLE=$CORE/bbdir/bindings/binding_oracle
+julia --project=. dev/develop_jll.jl
+julia --project=. -e 'using Pkg; Pkg.test()'
+julia --project=docs docs/make.jl
+```
+
+CI does the same against the matching seams-core tag, pinned as
+`SEAMS_CORE_REF` in `.github/workflows/CI.yml`.
+
+## Release order
+
+1. seams-core tags the engine release.
+2. `libseams_jll` of that version is registered in General from the
+   Yggdrasil recipe.
+3. `SEAMS_CORE_REF` moves to that tag, `Project.toml` pins the same
+   `libseams_jll` version exactly, and CI runs on `main`.
+4. The `Register Dseams` workflow asks JuliaRegistrator to register that
+   commit. TagBot tags `vX.Y.Z` once General merges it, and the tag
+   publishes that version of the manual.
+
+Dseams cannot be registered before step 2: General refuses a package
+whose `[compat]` names an unregistered dependency.
+
+---
+
+<!-- source: docs/src/index.md -->
+
+# Dseams
+
+`Dseams.jl` is a Julia front for the [d-SEAMS](https://docs.dseams.info)
+engine. It reads LAMMPS trajectories and XYZ files (plus PDB, GRO, and
+`.con` when the engine includes chemfiles and `readcon-core`) and exposes
+the same core analyses: CHILL+, primitive rings, cage census, Steinhardt
+order, shell symmetry, and jump reorientation times.
+
+```julia
+using Dseams
+f = read_frame(Dseams.ice_ih_path(); type = -1)
+chill_plus(f; graph = "cutoff").counts["hexagonal"]       # 128
+primitive_rings(f; graph = "cutoff", max_depth = 6)[6]    # 256
+```
+
+The [Julia chapter](https://docs.dseams.info/stable/julia.html) of the
+d-SEAMS book covers the same interface, and a
+[video walk-through](https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f)
+shows a full session.
+
+```@raw html
+<iframe id="odysee-iframe" title="Dseams.jl walk-through" width="560" height="315" src="https://odysee.com/$/embed/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f" allowfullscreen></iframe>
+```
+
+## What to read next
+
+- [Getting started](getting-started.md): build the engine, configure
+  `Dseams`, and run a smoke test.
+- [Examples](examples.md): runnable scripts and expected outputs.
+- [API](api.md): function reference for frame analysis and lower-level
+  wrappers.
+
+This repository also includes `lib/Seams`, a compact example package
+around the lower-level `libseams` C API.
+
+## The engine library
+
+`libseams_jll` provides both engine libraries for Linux (glibc and musl;
+x86_64, aarch64, powerpc64le, riscv64) and macOS once the recipe for the
+matching seams-core release is merged into Yggdrasil.
+`dev/develop_jll.jl` develops a stand-in `libseams_jll` with no binaries,
+and the engine is a local build of
+[seams-core](https://github.com/d-SEAMS/seams-core). To use one, name its
+`libseams_lang`:
+
+```julia
+Dseams.set_library!("/path/to/seams-core/bbdir/bindings/libseams_lang.so")
+# restart Julia; Dseams.set_library!(nothing) goes back to the JLL
+```
+
+This writes the `libseams_lang` preference to `LocalPreferences.toml`.
+The `SEAMS_LANG_LIB` environment variable takes precedence over the
+preference. When either one names a local engine, `SEAMS_LIB` can name
+its companion C API library.
+
+To replace the whole JLL artifact with an install prefix instead, use
+an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
+
+## Data used in examples
+
+`Dseams.example_path(name)` resolves the trajectories bundled in `data/`:
+`ice1h.lammpstrj` (ice Ih, 128 oxygens), `exampleTraj.lammpstrj` (a
+TIP4P/ice frame) and `nucleation_f1.lammpstrj` (one frame of an mW
+nucleation run). The `.source.txt` files there record where they came
+from.
+
+---
+
+<!-- source: docs/src/getting-started.md -->
+
+# Getting started
+
+The commands on this page are the same path used in CI: build
+`seams-core`, point `Dseams` at that build, then run a quick analysis.
+
+## 1. Build the engine
+
+Set `CORE` to your local `seams-core` checkout and build the shared
+libraries used by the Julia front.
+
+```bash
+export CORE=/path/to/seams-core
+cd "$CORE"
+pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
+pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
+```
+
+## 2. Prepare Dseams.jl
+
+Clone this repository and set up the stand-in `libseams_jll` package for
+the project environment.
+
+```bash
+git clone https://github.com/d-SEAMS/Dseams.jl
+cd Dseams.jl
+julia --project=. dev/develop_jll.jl
+```
+
+## 3. Export runtime library paths
+
+```bash
+export SEAMS_LANG_LIB="$CORE/bbdir/bindings/libseams_lang.so"
+export SEAMS_LIB="$CORE/bbdir/src/libseams.so"
+export SEAMS_CPP_ORACLE="$CORE/bbdir/bindings/binding_oracle"
+export SEAMS_SOURCE_ROOT="$CORE"
+export DSEAMS_ROOT="$CORE"
+```
+
+## 4. Run a smoke test
+
+```bash
+julia --project=. -e 'using Dseams; f=read_frame(Dseams.ice_ih_path(); type=-1); println(chill_plus(f; graph="cutoff").counts["hexagonal"])'
+```
+
+Expected output:
+
+```text
+128
+```
+
+## 5. Run tests and docs
+
+```bash
+julia --project=. -e 'using Pkg; Pkg.test()'
+julia --project=docs docs/make.jl
+```
+
+## 6. Check optional readers
+
+Native LAMMPS dumps and XYZ files are always supported. Check whether the loaded engine also includes chemfiles (PDB, GRO, DCD, CIF) and `readcon-core` (`.con`):
+
+```julia
+using Dseams
+features()       # (chemfiles = ..., readcon = ...)
+has_chemfiles()  # true when chemfiles readers are available
+has_readcon()    # true when readcon-core (.con) is available
+```
+
+---
+
+<!-- source: docs/src/examples.md -->
+
+# Examples
+
+All scripts in `examples/` are exercised by `test/examples.jl`. Each
+script runs in its own process and the test checks both exit status and
+printed output.
+
+Run the scripts that only use bundled data:
+
+```bash
+julia --project=. examples/lang_tasks.jl
+julia --project=. examples/julia_api.jl
+```
+
+Run the scripts that use trajectories from a `seams-core` checkout:
+
+```bash
+export DSEAMS_ROOT=/path/to/seams-core
+julia --project=. examples/core_counts.jl
+julia --project=. examples/minimal_julia.jl "$DSEAMS_ROOT/input/traj/genice_sI.lammpstrj"
+julia --project=. examples/science_tutorials.jl "$DSEAMS_ROOT"
+```
+
+## Neighbours, rings and CHILL+
+
+`neighbour_pairs`, `primitive_rings`, and `chill_plus` on ice Ih. The
+ring dictionary omits empty sizes, so the printed histogram asks for each
+size from 0 through 6. Every seams-core language example prints the same
+line, `pairs 512 rings 0 0 0 0 0 0 256 chill 0 128 0 0 0 0 0 0 0`.
+
+```@eval
+import Markdown, Dseams
+Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "lang_tasks.jl"), String) * "```")
+```
+
+## CHILL+ and q4/q6 on the TIP4P/ice frame
+
+Expected output: `julia api ok`.
+
+```@eval
+import Markdown, Dseams
+Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "julia_api.jl"), String) * "```")
+```
+
+## Hydrogen-bond geometry and lifetimes
+
+Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS
+type 2 and hydrogen is type 1 in this file. A `System` holds one frame.
+Read frame 1 with the default atom filter so both types remain available,
+then tell `seams_hbonds` which types to use.
+
+```jldoctest
+julia> using Dseams
+
+julia> path = Dseams.example_path("exampleTraj.lammpstrj");
+
+julia> water = seams_system_read(System(), path);
+
+julia> seams_hbonds(water; oxygen_type=2, hydrogen_type=1)
+460
+```
+
+Use the type IDs from your trajectory when you repeat the calculation.
+The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom
+between hydrogen and acceptor, and 30 degrees for the angle.
+### Identify individual bonds
+
+The [d-SEAMS methods][dseams-paper] distinguish a count from the
+identities of the individual bonds. Load all atom species and select
+donor and acceptor types independently. The small dimer example contains
+two waters with non-consecutive atom IDs; only one directed bond meets
+the default geometry.
+
+```jldoctest
+julia> using Dseams
+
+julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
+
+julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia> bond = only(edges);
+
+julia> (bond.donor, bond.hydrogen, bond.acceptor)
+(11, 12, 21)
+```
+
+Each edge also has `d_DA` (donor-acceptor), `d_AH` (acceptor-hydrogen)
+and `angle` (acceptor-first; zero degrees is linear). In a mixed
+trajectory, changing the acceptor type set allows water-framework
+bonds to be measured separately from water-water bonds.
+
+### Measure lifetimes
+
+A lifetime calculation follows persistent donor and acceptor IDs
+through equally spaced saved frames. Set `dt` to the interval between
+saved frames, not the integration step. An empty frame must still be
+pushed. Repeated hydrogen atoms on the same donor-acceptor pair count
+once per frame.
+
+This synthetic sequence has the bond present at 0 ps, absent at 0.5 ps,
+and present at 1 ps.
+
+```jldoctest
+julia> using Dseams
+
+julia> dimer = seams_system_read(System(), Dseams.example_path("water-dimer.lammpstrj"));
+
+julia> edges = seams_directed_hbonds(dimer, [2], [2]; hydrogen_type=1);
+
+julia> lifetime = HbondLifetime(2, 0.5);
+
+julia> seams_hbond_lifetime_push!(lifetime, edges);
+
+julia> seams_hbond_lifetime_push!(lifetime, empty(edges));
+
+julia> seams_hbond_lifetime_push!(lifetime, edges);
+
+julia> curve = seams_hbond_lifetime_curve(lifetime);
+
+julia> Tuple(curve.lag_time)
+(0.0, 0.5, 1.0)
+
+julia> Tuple(curve.intermittent)
+(1.0, 0.0, 1.0)
+
+julia> Tuple(curve.continuous)
+(1.0, 0.0, 0.0)
+```
+
+![Intermittent and continuous hydrogen-bond curves for a bond that breaks and reforms](assets/hbond-break-return.svg)
+
+The intermittent correlation allows reforming pairs. Continuous
+survival requires the pair to remain present at every saved frame.
+The intermittent curve therefore recovers at 1 ps, while continuous
+survival remains zero. The `n_origins` field counts the origin frames
+that fit at each lag. Breaks faster than the saved-frame spacing cannot
+be resolved.
+
+For a trajectory saved every 0.5 ps, the following loop measures
+correlations out to 10 ps. Replace the file name and species IDs with
+those of your own trajectory.
+
+```julia
+path = "trajectory.lammpstrj"
+frame = System()
+lifetime = HbondLifetime(20, 0.5)
+for i in 1:nframes(path)
+    seams_system_read(frame, path, i, -1)
+    edges = seams_directed_hbonds(frame, [2], [2]; hydrogen_type=1)
+    seams_hbond_lifetime_push!(lifetime, edges)
+end
+curve = seams_hbond_lifetime_curve(lifetime)
+fit = seams_hbond_lifetime_fit(lifetime)
+close(lifetime)
+```
+
+`seams_hbond_lifetime_fit(lifetime; t_start=0.0, t_end=0.0)` returns integrated
+and single-exponential relaxation times `(; tau_c_int, tau_c_exp, tau_s_int,
+tau_s_exp)` for the intermittent `C_HB(t)` and continuous `S_HB(t)` curves.
+
+## Measure periodic Voronoi geometry
+
+The ordinary Voronoi cell contains the positions closest to a site.
+The [d-SEAMS methods][dseams-paper] construct certified periodic cells
+with image-resolved faces. The [VORO++ paper](https://doi.org/10.1063/1.3215722)
+describes the reference periodic construction.
+
+A one-site 3 Å cube fills exactly one cell.
+
+```jldoctest
+julia> using Dseams
+
+julia> sys = seams_system_read(System(), Dseams.example_path("voronoi-one.lammpstrj"));
+
+julia> cells = seams_voronoi(sys);
+
+julia> (round(only(cells.volumes); digits=8), round(only(cells.surface_areas); digits=8))
+(27.0, 54.0)
+
+julia> length(cells.face_areas)
+6
+
+julia> all(cells.neighbours .== 1)
+true
+```
+
+![One-site periodic cube showing the cell and its six translated neighbours](assets/voronoi-one-site.svg)
+
+Each face touches a translated image of the same generator.
+The columns of `shifts` are lattice image triples. The one-based
+`neighbours` are indices into the input frame, whereas
+`site_offsets` and `face_offsets` count faces and vertices from zero.
+To obtain one cell's first face and its Cartesian vertex displacements:
+
+```jldoctest
+julia> using Dseams
+
+julia> sys = seams_system_read(System(), Dseams.example_path("voronoi-one.lammpstrj"));
+
+julia> cells = seams_voronoi(sys);
+
+julia> face = Int(cells.site_offsets[1]) + 1;
+
+julia> start = Int(cells.face_offsets[face]) + 1;
+
+julia> stop = Int(cells.face_offsets[face + 1]);
+
+julia> size(cells.vertex_offsets[:, start:stop])
+(3, 4)
+```
+
+The vertices are displacements from the generator site in angstrom.
+The engine expands its search until the geometry is certified. A zero
+seed radius estimates the starting search radius from the site density.
+For a water-filled pore, include the framework sites if they should
+bound the water cells, then select the water generator rows. The
+inverse cell volume measures local packing rather than phase identity.
+
+## Measure the first oxygen shell in ice Ih
+
+The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1.
+Read those sites into a `System` before computing the radial distribution
+with the [d-SEAMS methods][dseams-paper]. The RDF `g` is dimensionless.
+It compares the number of neighbours in each shell with the number
+expected from the box-average density.
+
+Use a range of 5 Å and 50 bins. The RDF reports bin centres in `r`.
+The running coordination counts neighbours within the outer edge of
+each corresponding bin. Here bin 35 ends at 3.5 Å, the first-shell
+boundary for this frame.
+
+```jldoctest
+julia> using Dseams
+
+julia> path = Dseams.example_path("ice1h.lammpstrj");
+
+julia> ice = seams_system_read(System(), path, 1, 1);
+
+julia> r, g, volume = seams_rdf(ice; rmax=5.0, bins=50);
+
+julia> length(r), length(g)
+(50, 50)
+
+julia> running = seams_running_cn(ice; rmax=5.0, bins=50);
+
+julia> isapprox(running[35], seams_coordination(ice; rmax=3.5, bins=35))
+true
+
+julia> seams_neighbours_knn(ice; k=4, cutoff=3.5) / seams_system_count(ice)
+4.0
+```
+
+The coordination calculated from the RDF integral depends on its
+finite-cell normalization. The mutual neighbour graph gives four
+neighbours per site here by counting both directions of each pair.
+For another structure, locate the first minimum of its RDF before
+choosing the coordination cutoff.
+
+[dseams-paper]: https://doi.org/10.1021/acs.jcim.0c00031
+
+## Ice Ih and sII census
+
+Expected output:
+`julia hexagonal 128 rings6 256 clathrate 136 rings5 144`.
+
+```@eval
+import Markdown, Dseams
+Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "core_counts.jl"), String) * "```")
+```
+
+## The GenIce sI cell
+
+Expected output: `julia example ok`.
+
+```@eval
+import Markdown, Dseams
+Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "minimal_julia.jl"), String) * "```")
+```
+
+## Science tutorials on the C API
+
+The interface and nucleus layer stacks and the clathrate cage counts,
+called through `libseams` with `ccall` and no package beyond `Libdl`.
+
+Expected output includes:
+
+- `interface hexagonal 352 water 434 interfacial 49 cubic 1`
+- `nucleus cubic 47 hexagonal 62 water 3589 interfacial 240`
+- `cages sII 512 16`
+- `cages sH 51268 4`
+
+```@eval
+import Markdown, Dseams
+Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "science_tutorials.jl"), String) * "```")
+```
+
+---
+
+<!-- source: docs/src/api.md -->
+
+# API
+
+`Dseams` has two layers:
+
+1. Frame-level analysis functions (`read_frame`, `chill_plus`,
+   `primitive_rings`, `cages`, `steinhardt`, `q4_q6`, `symmetry`,
+   `jump_tau90`) that operate on trajectory frames.
+2. Re-exported `seams_*` wrappers for lower-level tasks that map closely
+   to the C ABI.
+
+Common starting points:
+
+- `read_frame(path; kwargs...)` to load one frame.
+- `nframes(path)` to inspect trajectory length before analysis.
+- `features()`, `has_chemfiles()`, and `has_readcon()` to check which optional trajectory readers (chemfiles for PDB/GRO/DCD/CIF, `readcon-core` for `.con`) the loaded engine supports.
+- `Dseams.example_path(name)` for bundled demonstration trajectories.
+
+The full exported API is listed below.
+
+```@autodocs
+Modules = [Dseams]
+```
