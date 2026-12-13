@@ -73,6 +73,7 @@ function patch_page(text, family)
         "<link rel=\"icon\" href=\"", base, "/assets/dseams/favicon.svg\" type=\"image/svg+xml\"/>",
         "<link rel=\"icon\" href=\"", base, "/assets/dseams/favicon-32.png\" sizes=\"32x32\" type=\"image/png\"/>",
         "<link rel=\"apple-touch-icon\" href=\"", base, "/assets/dseams/apple-touch-icon.png\"/>",
+        "<script defer src=\"https://antics-api.turtletech.us/antics.js\"></script>",
     )
     return replace(text, "</head>" => icons * "</head>"; count = 1)
 end
