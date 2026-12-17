@@ -10,6 +10,15 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.0] - 2026-12-17
+
+[2.18.0]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.0
+
+### Changed
+
+- Pin `seams-core` v2.18.0 (optional `rgsafemath` v0.5.2 compensated/Ozaki-II/reproducible backend, `linkcell` v0.8.6) and harmonize TurtleTech repository standards.
+
+
 ## [2.16.3] - 2026-12-05
 
 [2.16.3]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.16.3
