@@ -10,6 +10,16 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.4] - 2026-12-17
+
+[2.18.4]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.4
+
+
+### Changed
+
+- Pin `seams-core` v2.18.4 (with optional `rgsafemath` v0.6.0 backend and `linkcell` v0.8.6).
+
+
 ## [2.18.2] - 2026-12-17
 
 [2.18.2]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.2
