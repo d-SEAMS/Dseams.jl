@@ -41,6 +41,12 @@ from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
 behind the re-exported `seams_*` calls. Without overrides, those calls
 use the matching library from `libseams_jll`.
 
+The local build used in CI links rgsafemath. To check the engine, run
+`julia --project=. test/safe_math.jl` with both library paths set. Each
+mode runs in a separate Julia process and compares every CHILL+ label.
+The registered package uses its pinned `libseams_jll` unless you select
+a local engine.
+
 Two more settings turn on checks against a seams-core checkout:
 `DSEAMS_ROOT` (the larger trajectories in `input/traj`), and
 `SEAMS_CPP_ORACLE` with `SEAMS_SOURCE_ROOT` (the `binding_oracle` program

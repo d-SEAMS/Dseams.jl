@@ -56,6 +56,26 @@ its companion C API library.
 To replace the whole JLL artifact with an install prefix instead, use
 an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
 
+## Choosing the arithmetic
+
+The engine reads its settings once per process. The defaults are
+`fp64` products and `left` sums. To use compensated arithmetic with the
+development engine, set the environment before Julia starts. For example,
+the following command should report 128 hexagonal ice sites.
+
+```bash
+SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
+    using Dseams
+    frame = read_frame(Dseams.ice_ih_path(); type = -1)
+    println(chill_plus(frame).counts)
+'
+```
+
+With the development engine, use `SEAMS_PRODUCT=repro SEAMS_SUM=repro`
+for reproducible dot products and sums. Reproducible products require
+support in the selected engine and rgsafemath 0.7.0 or newer. Check
+`seams --features` from the same build when you select a local engine.
+
 ## Data used in examples
 
 `Dseams.example_path(name)` resolves the trajectories bundled in `data/`:
