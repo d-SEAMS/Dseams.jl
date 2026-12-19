@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+Sitemap: https://julia.dseams.info/v2.18.8/sitemap.xml
+
+# Markdown index: https://julia.dseams.info/v2.18.8/llms.txt
+# Full documentation: https://julia.dseams.info/v2.18.8/llms-full.txt
