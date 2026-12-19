@@ -28,16 +28,16 @@ permissions:
 
 env:
   DOCS_RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
-  # Use the annotated seams-core tag matching Project.toml.
+  # Releases use their annotated tag. Development builds pin the engine source.
   SEAMS_CORE_REPO: d-SEAMS/seams-core
   # [[[cog
   # import tomllib
   # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
   # cog.outl(f'SEAMS_CORE_REF: v{v}')
   # ]]]
-  SEAMS_CORE_REF: v2.18.8
+  SEAMS_CORE_REF: a94e04b3bf999d335b1a77d50985bfb97eb6b9be
   # [[[end]]]
-  # Test both readers against a release with Chemfiles and readcon-core.
+  # Exercise the same arithmetic with Chemfiles and readcon-core.
   # [[[cog
   # import tomllib
   # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
@@ -45,7 +45,7 @@ env:
   # ref = v if t >= (2, 14, 1) else "2.14.1"
   # cog.outl(f'SEAMS_CORE_READERS_REF: v{ref}')
   # ]]]
-  SEAMS_CORE_READERS_REF: v2.18.8
+  SEAMS_CORE_READERS_REF: a94e04b3bf999d335b1a77d50985bfb97eb6b9be
   # [[[end]]]
 
 jobs:
@@ -81,7 +81,7 @@ jobs:
       - name: Build seams-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
@@ -102,6 +102,10 @@ jobs:
           julia --project=. -e 'using Pkg; Pkg.test()'
       - name: Test Seams
         run: julia --project=lib/Seams -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
+      - name: Compare compensated and reproducible products
+        env:
+          JULIA_NUM_THREADS: "1"
+        run: julia --project=. test/safe_math.jl
       - name: Manuals
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -204,7 +208,7 @@ jobs:
       - name: Build seams-core with chemfiles and readcon-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_chemfiles=enabled -Dwith_readcon=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled -Dwith_chemfiles=enabled -Dwith_readcon=enabled
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
