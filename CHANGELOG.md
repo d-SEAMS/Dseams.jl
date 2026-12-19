@@ -10,6 +10,24 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.7] - 2026-12-19
+
+[2.18.7]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.7
+
+
+### Added
+
+- Add a fresh-subprocess test verifying CHILL+ parity under `SEAMS_PRODUCT=ozaki-ii` and `SEAMS_SUM=repro` on `ice1h.lammpstrj` and `exampleTraj.lammpstrj`.
+
+### Changed
+
+- Pin `seams-core` v2.18.7 (pinning `rgsafemath` v0.7.0 and fixing cross-architecture double-double ring counts with disabled FP contraction).
+
+### Fixed
+
+- Sync `codemeta.json` via `cogapp` in `ci/version/files.txt` (fixing stale `2.16.3`) and re-read the `gh-pages` branch head inside the CI Pages build wait loop.
+
+
 ## [2.18.5] - 2026-12-17
 
 [2.18.5]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.5
