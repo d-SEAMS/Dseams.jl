@@ -4,7 +4,7 @@
   "name": "Dseams.jl",
   "description": "Julia front for the d-SEAMS molecular trajectory analysis engine: CHILL+ and CHILL ice/clathrate classification, Franzblau primitive rings, hexagonal and double-diamond cages, ring-census signature cages, Steinhardt order parameters, neighbour graphs, shell symmetry, jump reorientation tau90, partial RDF, coordination numbers, hydrogen-bond lifetimes, periodic Voronoi geometry, and axial density profiles.",
   "_cog_version": "[[[cog import tomllib; v = globals().get('version') or tomllib.load(open('Project.toml', 'rb'))['version']; cog.outl(f'  \"version\": \"{v}\",')]]]",
-  "version": "2.18.7",
+  "version": "2.18.8",
   "_cog_version_end": "[[[end]]]",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/d-SEAMS/Dseams.jl",
