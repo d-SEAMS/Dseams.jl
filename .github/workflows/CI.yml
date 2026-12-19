@@ -253,10 +253,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/branches/gh-pages" --jq .commit.sha)
-          for _ in $(seq 1 60); do
+          for _ in $(seq 1 90); do
+            head=$(gh api "repos/$GITHUB_REPOSITORY/branches/gh-pages" --jq .commit.sha)
             build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '"\(.commit) \(.status)"')
-            echo "$build"
+            echo "$build (head $head)"
             [ "$build" = "$head built" ] && exit 0
             sleep 10
           done

@@ -71,6 +71,36 @@ end
     @test isnan(tau) || isfinite(tau)
 end
 
+@testset "CHILL+ parity under ozaki-ii and repro sum" begin
+    ih_ref = chill_plus(read_frame(Dseams.ice_ih_path(); type = -1); graph = "cutoff")
+    tip_frame = read_frame(tip; type = 2)
+    tip_ref = chill_plus(tip_frame; graph = "cutoff")
+    tip_mut_ref = chill_plus(tip_frame; graph = "mutual")
+    code = """
+    using Dseams
+    ih = chill_plus(read_frame(Dseams.ice_ih_path(); type = -1); graph = "cutoff")
+    tf = read_frame(Dseams.example_path("exampleTraj.lammpstrj"); type = 2)
+    tc = chill_plus(tf; graph = "cutoff")
+    tm = chill_plus(tf; graph = "mutual")
+    fmt(r) = string(join([get(r.counts, k, 0) for k in Dseams.ICE_NAMES], ","), "|", join(r.labels, ","))
+    println(fmt(ih), ";", fmt(tc), ";", fmt(tm))
+    """
+    cmd = addenv(
+        `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`,
+        "SEAMS_PRODUCT" => "ozaki-ii",
+        "SEAMS_SUM" => "repro",
+    )
+    out = IOBuffer()
+    err = IOBuffer()
+    proc = run(pipeline(ignorestatus(cmd); stdout = out, stderr = err))
+    text = strip(String(take!(out)))
+    success(proc) || @error "ozaki-ii subprocess failed" text String(take!(err))
+    @test success(proc)
+    fmt(r) = string(join([get(r.counts, k, 0) for k in Dseams.ICE_NAMES], ","), "|", join(r.labels, ","))
+    expected = string(fmt(ih_ref), ";", fmt(tip_ref), ";", fmt(tip_mut_ref))
+    @test text == expected
+end
+
 # Seams carries its own copy of the ccall layer and of the oracle check, so
 # that each package directory is complete. The copies must not drift.
 @testset "shared files agree with lib/Seams" begin

@@ -9,3 +9,4 @@ docs/Project.toml
 CITATION.cff
 towncrier.toml
 .github/workflows/CI.yml
+codemeta.json
