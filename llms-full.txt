@@ -81,6 +81,12 @@ from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
 behind the re-exported `seams_*` calls. Without overrides, those calls
 use the matching library from `libseams_jll`.
 
+The local build used in CI links rgsafemath. To check the engine, run
+`julia --project=. test/safe_math.jl` with both library paths set. Each
+mode runs in a separate Julia process and compares every CHILL+ label.
+The registered package uses its pinned `libseams_jll` unless you select
+a local engine.
+
 Two more settings turn on checks against a seams-core checkout:
 `DSEAMS_ROOT` (the larger trajectories in `input/traj`), and
 `SEAMS_CPP_ORACLE` with `SEAMS_SOURCE_ROOT` (the `binding_oracle` program
@@ -207,6 +213,26 @@ its companion C API library.
 
 To replace the whole JLL artifact with an install prefix instead, use
 an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
+
+## Choosing the arithmetic
+
+The engine reads its settings once per process. The defaults are
+`fp64` products and `left` sums. To use compensated arithmetic with the
+development engine, set the environment before Julia starts. For example,
+the following command should report 128 hexagonal ice sites.
+
+```bash
+SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
+    using Dseams
+    frame = read_frame(Dseams.ice_ih_path(); type = -1)
+    println(chill_plus(frame).counts)
+'
+```
+
+With the development engine, use `SEAMS_PRODUCT=repro SEAMS_SUM=repro`
+for reproducible dot products and sums. Reproducible products require
+support in the selected engine and rgsafemath 0.7.0 or newer. Check
+`seams --features` from the same build when you select a local engine.
 
 ## Data used in examples
 
