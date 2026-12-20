@@ -10,6 +10,16 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.19.0] - 2026-12-19
+
+[2.19.0]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.19.0
+
+### Changed
+
+- Development builds use the rgsafemath engine and compare the CHILL+
+  labels and counts for FP64, compensated and reproducible arithmetic.
+
+
 ## [2.18.8] - 2026-12-19
 
 [2.18.8]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.18.8
