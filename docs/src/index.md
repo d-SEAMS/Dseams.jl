@@ -65,9 +65,9 @@ an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
 ## Choosing the arithmetic
 
 The engine reads its settings once per process. The defaults are
-`fp64` products and `left` sums. To use compensated arithmetic with the
-development engine, set the environment before Julia starts. For example,
-the following command should report 128 hexagonal ice sites.
+`fp64` products and `left` sums. To use compensated arithmetic, set the
+environment before Julia starts. For example, the following command should
+report 128 hexagonal ice sites.
 
 ```bash
 SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
@@ -77,9 +77,9 @@ SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
 '
 ```
 
-With the development engine, use `SEAMS_PRODUCT=repro SEAMS_SUM=repro`
-for reproducible dot products and sums. When you select a local engine,
-`seams --features` from the same build names its rgsafemath version.
+Use `SEAMS_PRODUCT=repro SEAMS_SUM=repro` for reproducible dot products
+and sums. When you select a local engine, `seams --features` from the same
+build names its rgsafemath version.
 
 ## Data used in examples
 
