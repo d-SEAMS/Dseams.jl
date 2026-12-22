@@ -72,9 +72,8 @@ SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
 ```
 
 With the development engine, use `SEAMS_PRODUCT=repro SEAMS_SUM=repro`
-for reproducible dot products and sums. Reproducible products require
-support in the selected engine and rgsafemath 0.7.0 or newer. Check
-`seams --features` from the same build when you select a local engine.
+for reproducible dot products and sums. When you select a local engine,
+`seams --features` from the same build names its rgsafemath version.
 
 ## Data used in examples
 

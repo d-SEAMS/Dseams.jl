@@ -32,7 +32,7 @@ the C++ census oracle (=test/cpp_match.jl=), build =seams-core= with both
 #+begin_src bash
 export CORE=/path/to/seams-core
 cd "$CORE"
-pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled -Dwith_chemfiles=enabled -Dwith_readcon=enabled
+pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_chemfiles=enabled -Dwith_readcon=enabled
 pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
 
 cd /path/to/Dseams.jl
@@ -68,8 +68,9 @@ The pinned build uses rgsafemath 0.9.0. Check the backend version in
 the arithmetic supported by its own engine revision.
 
 Check =Dseams.engine_version()= in the same Julia process that loads
-the frame. For a 2.19.1 build it returns ="2.19.1"=. The low-level
-package reports the other library's version with =Seams.version()=.
+the frame. It returns the version text of the loaded engine. The
+low-level package reports the other library's version with
+=Seams.version()=.
 When using local libraries, point =SEAMS_LANG_LIB= and =SEAMS_LIB=
 at the same installation so the two packages agree on the arithmetic.
 

@@ -41,7 +41,7 @@ from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
 behind the re-exported `seams_*` calls. Without overrides, those calls
 use the matching library from `libseams_jll`.
 
-The local build used in CI links rgsafemath. To check the engine, run
+Every engine links rgsafemath. To check a local build, run
 `julia --project=. test/safe_math.jl` with both library paths set. Each
 mode runs in a separate Julia process and compares every CHILL+ label.
 The registered package uses its pinned `libseams_jll` unless you select
