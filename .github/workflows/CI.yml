@@ -1,6 +1,8 @@
 # Builds libseams and libseams_lang from seams-core at SEAMS_CORE_REF and
 # runs Pkg.test for Dseams and Seams against them, with the seams-core
 # checkout data and the C++ census oracle turned on, then both manuals.
+# The artifact job tests Dseams on the released engine that
+# dev/libseams_jll downloads.
 # A push to main or a vX.Y.Z tag also publishes the Dseams manual (with
 # llms.txt) to gh-pages from the job on the current Julia release. A tag
 # that TagBot pushes with GITHUB_TOKEN starts no push run, so TagBot
@@ -182,6 +184,27 @@ jobs:
         with:
           name: site-pages
           path: site-pages.txt
+
+  # Name no engine and build none: Dseams downloads the seams-core release
+  # bound in dev/libseams_jll/Artifacts.toml, as a user's first run does. Pkg
+  # checks both hashes of the tarball.
+  artifact:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        julia: ["lts", "1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
+        with:
+          version: ${{ matrix.julia }}
+      - name: Test Dseams on the released engine
+        run: |
+          julia --project=. dev/develop_jll.jl
+          julia --project=. -e 'using Pkg; Pkg.test()'
 
   # Build seams-core explicitly with both chemfiles and readcon-core enabled,
   # assert that the feature queries report both as true, and run the suites so
