@@ -280,7 +280,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for _ in $(seq 1 90); do
+          # Pages has taken up to 25 minutes to publish a push.
+          for _ in $(seq 1 270); do
             head=$(gh api "repos/$GITHUB_REPOSITORY/branches/gh-pages" --jq .commit.sha)
             build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '"\(.commit) \(.status)"')
             echo "$build (head $head)"
