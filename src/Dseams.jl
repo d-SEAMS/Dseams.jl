@@ -6,7 +6,8 @@ Julia front for the d-SEAMS engine. Calls `libseams_lang` with `ccall`.
 
 The library comes from `libseams_jll`. A local build is used instead when
 the `SEAMS_LANG_LIB` environment variable or the `libseams_lang`
-preference names it; see [`Dseams.set_library!`](@ref).
+preference names it; see [`Dseams.library_path`](@ref) for the order and
+[`Dseams.set_library!`](@ref) for the preference.
 
 CxxWrap is not required. Ice Ih (`data/ice1h.lammpstrj`, every
 atom) is 128 hexagonal waters and 256 primitive six-rings.
@@ -74,45 +75,81 @@ const ICE_NAMES = (
 const _JLL = Base.PkgId(Base.UUID("7f1e8526-9a03-57ab-a5c6-46114804ed15"), "libseams_jll")
 
 # The JLL is loaded only when no local build is named. Loading both would
-# put two libyodaLib with one soname in the process.
-function _jll_library(product::Symbol, fallback::String)
+# put two libyodaLib with one soname in the process. The answer is nothing
+# where the JLL has no build.
+function _jll_library(product::Symbol)
     jll = Base.require(_JLL)
-    Base.invokelatest(jll.is_available) || return fallback
+    Base.invokelatest(jll.is_available) || return nothing
     Base.invokelatest(getproperty, jll, product)
 end
 
+const _NO_JLL_BUILD = "libseams_jll has no build for $(Sys.MACHINE)"
+const _NAME_A_BUILD =
+    "Build seams-core and name its libseams_lang with Dseams.set_library!(path) or SEAMS_LANG_LIB."
+
+# The lookups below answer with a library, what named it, and what to do when
+# it does not open. A wrong setting is not passed over for a later one.
+
+# The local build that a setting names, or nothing.
 function _local_language_library()
     path = get(ENV, "SEAMS_LANG_LIB", "")
-    isempty(path) ? load_preference(@__MODULE__, "libseams_lang", "") : path
+    isempty(path) || return path, "SEAMS_LANG_LIB", "Correct it, or unset it to use libseams_jll."
+    path = load_preference(@__MODULE__, "libseams_lang", "")
+    isempty(path) || return path, "the libseams_lang preference",
+        "Correct it with Dseams.set_library!(path), or use libseams_jll again with Dseams.set_library!(nothing)."
+    return nothing
+end
+
+function _language_library()
+    named = _local_language_library()
+    named === nothing || return named
+    path = _jll_library(:libseams_lang_path)
+    path === nothing || return path, "libseams_jll", _NAME_A_BUILD
+    return "libseams_lang",
+        "the loader path (SEAMS_LANG_LIB and the libseams_lang preference are not set, and $(_NO_JLL_BUILD))",
+        _NAME_A_BUILD
 end
 
 """
     library_path()
 
-The `libseams_lang` that Dseams opens: `ENV["SEAMS_LANG_LIB"]`, else the
-`libseams_lang` preference, else the one from `libseams_jll`. Where the
-JLL has no build, `"libseams_lang"` is looked up on the loader path.
+The `libseams_lang` that Dseams opens, which is the first of
+
+1. `ENV["SEAMS_LANG_LIB"]`,
+2. the `libseams_lang` preference, see [`Dseams.set_library!`](@ref),
+3. the one in `libseams_jll`, where that has a build for this platform,
+4. `"libseams_lang"` on the loader path.
+
+The first call into the engine opens it. When it does not open, the error
+names the setting it came from, the loader's reason and what to do. A
+setting that names no library is an error and does not fall through to the
+next one.
 """
-function library_path()
-    path = _local_language_library()
-    isempty(path) || return path
-    _jll_library(:libseams_lang_path, "libseams_lang")
+library_path() = first(_language_library())
+
+function _capi_library()
+    path = get(ENV, "SEAMS_LIB", "")
+    isempty(path) || return path, "SEAMS_LIB", "Correct it, or unset it."
+    named = _local_language_library()
+    named === nothing || return "libseams",
+        "the loader path ($(named[2]) names a local engine, and SEAMS_LIB is not set)",
+        "Set SEAMS_LIB to the libseams of the same build."
+    path = _jll_library(:libseams_path)
+    path === nothing || return path, "libseams_jll", "Build seams-core and name its libseams in SEAMS_LIB."
+    return "libseams", "the loader path (SEAMS_LIB is not set, and $(_NO_JLL_BUILD))",
+        "Build seams-core and name its libseams in SEAMS_LIB."
 end
 
 """
     capi_library_path()
 
-Name or path of `libseams`, the library behind the re-exported C API.
-`SEAMS_LIB` overrides it. A local `libseams_lang` override keeps the C API
-on the system loader path unless `SEAMS_LIB` is set. The default uses
-the matching `libseams` from `libseams_jll`.
+The `libseams` behind the re-exported C API: `ENV["SEAMS_LIB"]`, else the
+one in `libseams_jll`, else `"libseams"` on the loader path. When
+`SEAMS_LANG_LIB` or the `libseams_lang` preference names a local engine,
+`libseams_jll` is not used, so `SEAMS_LIB` names the `libseams` of the same
+build. It is opened, and fails, as in [`Dseams.library_path`](@ref).
 """
-function capi_library_path()
-    get(ENV, "SEAMS_LIB") do
-        isempty(_local_language_library()) || return "libseams"
-        _jll_library(:libseams_path, "libseams")
-    end
-end
+capi_library_path() = first(_capi_library())
 
 """
     set_library!(path)
@@ -145,7 +182,7 @@ function _so()
         lock(_syms_lock) do
             if _dl[] == C_NULL
                 empty!(_syms)
-                _dl[] = dlopen(library_path())
+                _dl[] = _open_library(_language_library()...)
             end
         end
     end

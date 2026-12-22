@@ -35,7 +35,15 @@ export seams_density_axis, seams_fingerprint, seams_contact_pairs, seams_domains
 export seams_monolayer, seams_rings_vertices, seams_site_table
 export SeamsError, ChillLabels, Q4Q6Pair, SixRings
 
-capi_library_path() = get(ENV, "SEAMS_LIB", "libseams")
+# The libseams to open, what named it, and what to do when it does not open.
+function _capi_library()
+    path = get(ENV, "SEAMS_LIB", "")
+    isempty(path) || return path, "SEAMS_LIB", "Correct it, or unset it to look on the loader path."
+    return "libseams", "the loader path (SEAMS_LIB is not set)",
+        "Build seams-core and name its libseams in SEAMS_LIB."
+end
+
+capi_library_path() = first(_capi_library())
 
 include("capi.jl")
 
