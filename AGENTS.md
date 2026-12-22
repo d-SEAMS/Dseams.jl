@@ -9,10 +9,10 @@ this repository holds only Julia code, example data, docs and CI.
 | Path | Contents |
 |---|---|
 | `Project.toml`, `src/` | Dseams, the registered package. `src/capi.jl` is the ccall layer over `seams.h` |
-| `test/` | `runtests.jl`, `examples.jl` (runs `examples/`), `cpp_match.jl` (C++ oracle check) |
+| `test/` | `runtests.jl`, `engine_lookup.jl` (which engine is opened), `examples.jl` (runs `examples/`), `cpp_match.jl` (C++ oracle check) |
 | `data/` | Small trajectories shipped with the package, with `.source.txt` provenance |
 | `examples/` | Scripts that the tests run and the manual shows |
-| `dev/` | `develop_jll.jl` and a stand-in `libseams_jll` with no binaries |
+| `dev/` | `develop_jll.jl`, the `libseams_jll` that downloads the released engine, and `bind_release.jl`, which points it at a release |
 | `docs/` | Documenter manual; `llms.txt` is published with it |
 | `lib/Seams/` | Seams, an unregistered example of the `libseams` C API |
 
@@ -27,15 +27,20 @@ Dseams calls two libraries from seams-core:
 
 - `libseams_lang` (`bindings/cxx/seams_lang.h`): every Dseams function.
   Found through `SEAMS_LANG_LIB`, then the `libseams_lang` preference
-  (`Dseams.set_library!`), then `libseams_jll`.
+  (`Dseams.set_library!`), then `libseams_jll`, then the loader path.
 - `libseams` (`include/seams.h`): the re-exported `seams_*` calls and
-  Seams. Found through `SEAMS_LIB`, then the loader path.
+  Seams. Found through `SEAMS_LIB`, then `libseams_jll` (Dseams only, and
+  only when no local `libseams_lang` is named), then the loader path.
+
+A setting that names no library is an error, not a step to the next
+source. `test/engine_lookup.jl` runs every case in its own process.
 
 `Project.toml` holds `libseams_jll` at the exact engine version,
 which also sets the Dseams version. The Yggdrasil recipe for
 `libseams_jll` is in seams-core `packaging/yggdrasil`. Until the JLL is in
-General, `julia --project=. dev/develop_jll.jl` develops the stand-in and
-the engine is a local seams-core build.
+General, `julia --project=. dev/develop_jll.jl` develops
+`dev/libseams_jll`, whose `Artifacts.toml` binds the x86_64 Linux tarball
+of the seams-core release. Other platforms need a local seams-core build.
 
 CI builds seams-core at the tag pinned as `SEAMS_CORE_REF` in
 `.github/workflows/CI.yml`. That pin is the seams-core release tag
@@ -43,12 +48,14 @@ that matches `[compat] libseams_jll`.
 
 A change to analysis results, the C API or the C ABI goes to seams-core,
 with its tests there. This repository then follows the released engine:
-bump `libseams_jll` compat, the version, and `SEAMS_CORE_REF` together.
+bump `libseams_jll` compat, the version, and `SEAMS_CORE_REF` together,
+and run `julia dev/bind_release.jl X.Y.Z`.
 
 ## Build and test
 
-There is nothing to compile here. With a seams-core build tree at `$CORE`
-(`meson setup bbdir` then
+There is nothing to compile here. On x86_64 Linux, `dev/develop_jll.jl`
+and `Pkg.test()` below are enough: they test the released engine. With a
+seams-core build tree at `$CORE` (`meson setup bbdir` then
 `ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so`):
 
 ```sh
@@ -96,5 +103,5 @@ Versions stay in lockstep with `Project.toml` via `cogapp`
 2. Run tests, docs builds, `cog check`, `python3 -m cogapp --check -I ci/version @ci/version/files.txt`,
    and `cog bump --version X.Y.Z` (see `docs/orgmode/contributing/developer/release.org`).
 3. Push `main` (without pushing a pre-General tag ahead of TagBot), confirm CI
-   (`test` and `both-libs`) is green, then run the `Register Dseams` workflow.
+   (`test`, `artifact` and `both-libs`) is green, then run the `Register Dseams` workflow.
    TagBot tags `vX.Y.Z` after General merges the registration.

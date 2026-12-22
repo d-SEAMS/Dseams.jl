@@ -21,6 +21,9 @@ Every copy sits between cogapp markers in a file listed in
 Each marker block reads =globals().get("version")= when =cogapp= is invoked
 with =-D version=X.Y.Z= during =cog bump=, and otherwise reads =version= from
 the root =Project.toml= via standard library =tomllib=.
+=dev/libseams_jll/Artifacts.toml= also names the release, in the URL of the
+engine tarball and in its two hashes. =dev/bind_release.jl= writes that file,
+and =test/engine_lookup.jl= fails when its version is not the package version.
 Regenerate the copies or verify lockstep with cogapp:
 
 #+begin_src bash
@@ -41,7 +44,7 @@ Tooling and workflows:
 | [[https://docs.cocogitto.io][cocogitto]] (=cog=) 7+ | Conventional-commit check and =cog bump= driver (=cog.toml=) |
 | [[https://towncrier.readthedocs.io][towncrier]] | Curated =CHANGELOG.md= assembly from =docs/newsfragments/= (=towncrier.toml=) |
 | =cogapp= | Lockstep version generation across =ci/version/files.txt= |
-| =.github/workflows/CI.yml= | Runs =test= (Julia LTS and 1) and =both-libs= (chemfiles + readcon-core) and deploys docs |
+| =.github/workflows/CI.yml= | Runs =test= (Julia LTS and 1), =artifact= (the released engine) and =both-libs= (chemfiles + readcon-core) and deploys docs |
 | =.github/workflows/julia-register.yml= | Dispatched manually (=Actions > Register Dseams=) to post =@JuliaRegistrator register= |
 | =.github/workflows/julia-tagbot.yml= | Creates the =vX.Y.Z= release tag once General merges and dispatches =CI.yml= on it |
 
@@ -132,6 +135,9 @@ Before releasing =X.Y.Z= here:
    =cog bump --version X.Y.Z= runs =pre_bump_hooks= in =cog.toml=:
    - runs =python3 -m cogapp -D version=X.Y.Z -I ci/version -r @ci/version/files.txt=
      to update =Project.toml= and every copy in =ci/version/files.txt=
+   - runs =julia --startup-file=no dev/bind_release.jl X.Y.Z= to check the
+     engine tarball of the seams-core release and bind it in
+     =dev/libseams_jll/Artifacts.toml=
    - runs =towncrier build --yes --version X.Y.Z= (consumes =docs/newsfragments/=
      and updates =CHANGELOG.md=)
    - commits the release and creates the local annotated tag =vX.Y.Z=
@@ -148,8 +154,8 @@ Before releasing =X.Y.Z= here:
    git push origin HEAD:main
    #+end_src
 
-7. Wait for =CI.yml= (=test= on Julia LTS and 1, plus =both-libs=) to turn
-   green on =main=.
+7. Wait for =CI.yml= (=test= on Julia LTS and 1, plus =artifact= and
+   =both-libs=) to turn green on =main=.
 
 8. Trigger =Actions > Register Dseams= (=.github/workflows/julia-register.yml=)
    with =ref: main=.

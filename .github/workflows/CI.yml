@@ -1,6 +1,8 @@
 # Builds libseams and libseams_lang from seams-core at SEAMS_CORE_REF and
 # runs Pkg.test for Dseams and Seams against them, with the seams-core
 # checkout data and the C++ census oracle turned on, then both manuals.
+# The artifact job tests Dseams on the released engine that
+# dev/libseams_jll downloads.
 # A push to main or a vX.Y.Z tag also publishes the Dseams manual (with
 # llms.txt) to gh-pages from the job on the current Julia release. A tag
 # that TagBot pushes with GITHUB_TOKEN starts no push run, so TagBot
@@ -35,7 +37,7 @@ env:
   # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
   # cog.outl(f'SEAMS_CORE_REF: v{v}')
   # ]]]
-  SEAMS_CORE_REF: v2.19.0
+  SEAMS_CORE_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
   # [[[end]]]
   # Exercise the same arithmetic with Chemfiles and readcon-core.
   # [[[cog
@@ -45,7 +47,7 @@ env:
   # ref = v if t >= (2, 14, 1) else "2.14.1"
   # cog.outl(f'SEAMS_CORE_READERS_REF: v{ref}')
   # ]]]
-  SEAMS_CORE_READERS_REF: v2.19.0
+  SEAMS_CORE_READERS_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
   # [[[end]]]
 
 jobs:
@@ -81,7 +83,7 @@ jobs:
       - name: Build seams-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
@@ -183,6 +185,27 @@ jobs:
           name: site-pages
           path: site-pages.txt
 
+  # Name no engine and build none: Dseams downloads the seams-core release
+  # bound in dev/libseams_jll/Artifacts.toml, as a user's first run does. Pkg
+  # checks both hashes of the tarball.
+  artifact:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        julia: ["lts", "1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
+        with:
+          version: ${{ matrix.julia }}
+      - name: Test Dseams on the released engine
+        run: |
+          julia --project=. dev/develop_jll.jl
+          julia --project=. -e 'using Pkg; Pkg.test()'
+
   # Build seams-core explicitly with both chemfiles and readcon-core enabled,
   # assert that the feature queries report both as true, and run the suites so
   # the .con, PDB, and GRO tests cannot silently skip.
@@ -208,7 +231,7 @@ jobs:
       - name: Build seams-core with chemfiles and readcon-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled -Dwith_chemfiles=enabled -Dwith_readcon=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_chemfiles=enabled -Dwith_readcon=enabled
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:

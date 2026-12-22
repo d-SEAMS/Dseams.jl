@@ -1,6 +1,7 @@
 # Cocogitto 7+ release driver for Dseams.jl (https://docs.cocogitto.io)
 # Prepare: cog bump --version X.Y.Z  (or --auto / --patch / --minor)
 # Hooks sync Project.toml and all ci/version/files.txt copies via cogapp,
+# dev/bind_release.jl binds the engine tarball of the seams-core release,
 # then towncrier builds CHANGELOG.md from docs/newsfragments/.
 # Publishing uses Actions > Register Dseams and TagBot after libseams_jll
 # of the same version is merged into Julia's General registry.
@@ -16,6 +17,7 @@ branch_whitelist = ["main", "master"]
 
 pre_bump_hooks = [
     "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
+    "julia --startup-file=no dev/bind_release.jl {{version}}",
     "towncrier build --yes --version {{version}}",
 ]
 
