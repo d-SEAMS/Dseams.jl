@@ -7,3 +7,14 @@ uuid = "7f1e8526-9a03-57ab-a5c6-46114804ed15"
 # ]]]
 version = "2.19.0+0"
 # [[[end]]]
+
+[deps]
+Artifacts = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
+CompilerSupportLibraries_jll = "e66e0078-7015-5450-92f7-15fbd957f2ae"
+Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
+
+[compat]
+Artifacts = "1"
+CompilerSupportLibraries_jll = "1.0.5"
+Libdl = "1"
+julia = "1.10"

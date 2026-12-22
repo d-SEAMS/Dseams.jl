@@ -1,0 +1,9 @@
+[[libseams]]
+arch = "x86_64"
+git-tree-sha1 = "aa902d910a949c979d0597cc41f89560d7658506"
+libc = "glibc"
+os = "linux"
+
+    [[libseams.download]]
+    sha256 = "2b1553944bf4a594815bd883f302748c106175ba3b3c8daa05bd964817386cc6"
+    url = "https://github.com/d-SEAMS/seams-core/releases/download/v2.19.0/libseams-2.19.0-linux-x86_64.tar.gz"
