@@ -35,7 +35,7 @@ env:
   # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
   # cog.outl(f'SEAMS_CORE_REF: v{v}')
   # ]]]
-  SEAMS_CORE_REF: v2.19.0
+  SEAMS_CORE_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
   # [[[end]]]
   # Exercise the same arithmetic with Chemfiles and readcon-core.
   # [[[cog
@@ -45,7 +45,7 @@ env:
   # ref = v if t >= (2, 14, 1) else "2.14.1"
   # cog.outl(f'SEAMS_CORE_READERS_REF: v{ref}')
   # ]]]
-  SEAMS_CORE_READERS_REF: v2.19.0
+  SEAMS_CORE_READERS_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
   # [[[end]]]
 
 jobs:
@@ -81,7 +81,7 @@ jobs:
       - name: Build seams-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
@@ -208,7 +208,7 @@ jobs:
       - name: Build seams-core with chemfiles and readcon-core
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_rgsafemath=enabled -Dwith_chemfiles=enabled -Dwith_readcon=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_chemfiles=enabled -Dwith_readcon=enabled
           pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
