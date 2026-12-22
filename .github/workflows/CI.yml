@@ -37,7 +37,7 @@ env:
   # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
   # cog.outl(f'SEAMS_CORE_REF: v{v}')
   # ]]]
-  SEAMS_CORE_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
+  SEAMS_CORE_REF: v2.20.0
   # [[[end]]]
   # Exercise the same arithmetic with Chemfiles and readcon-core.
   # [[[cog
@@ -47,7 +47,7 @@ env:
   # ref = v if t >= (2, 14, 1) else "2.14.1"
   # cog.outl(f'SEAMS_CORE_READERS_REF: v{ref}')
   # ]]]
-  SEAMS_CORE_READERS_REF: bef0b2d60ecc3c5c5f554481ed810e7a3f8764d9
+  SEAMS_CORE_READERS_REF: v2.20.0
   # [[[end]]]
 
 jobs:
