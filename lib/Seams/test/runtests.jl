@@ -36,6 +36,27 @@ end
     @test fraction > 0.5
 end
 
+# A process opens the library once, so each case is its own process.
+@testset "a library that does not open" begin
+    missing_file = joinpath(mktempdir(), "libseams.so")
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e "using Seams; System()"`
+    loader_path = Sys.isapple() ? "DYLD_LIBRARY_PATH" : "LD_LIBRARY_PATH"
+    for (setting, texts) in (
+        missing_file => ("$(repr(missing_file)) comes from SEAMS_LIB", "unset it"),
+        nothing => ("SEAMS_LIB is not set", "Build seams-core and name its libseams in SEAMS_LIB"),
+        "" => ("SEAMS_LIB is not set", "Build seams-core and name its libseams in SEAMS_LIB"),
+    )
+        err = IOBuffer()
+        child = addenv(cmd, "SEAMS_LIB" => setting, loader_path => nothing)
+        proc = run(pipeline(ignorestatus(child); stderr = err))
+        text = String(take!(err))
+        @test !success(proc)
+        for expected in texts
+            @test occursin(expected, text)
+        end
+    end
+end
+
 # seams.h against the C++ census, when a seams-core build names the oracle
 # (SEAMS_CPP_ORACLE) and SEAMS_SOURCE_ROOT is its checkout.
 oracle = get(ENV, "SEAMS_CPP_ORACLE", "")

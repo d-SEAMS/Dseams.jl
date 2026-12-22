@@ -4,7 +4,8 @@
 # (docs/, for one) gets this checkout of Dseams too.
 #
 #   julia --project=. dev/develop_jll.jl
-#       the stand-in in dev/libseams_jll, which has no binaries
+#       dev/libseams_jll, which downloads the engine of the matching
+#       seams-core release where that has a build for this platform
 #   julia --project=ENV dev/develop_jll.jl PATH
 #       a JLL from `julia build_tarballs.jl --deploy=local`
 #       (~/.julia/dev/libseams_jll)

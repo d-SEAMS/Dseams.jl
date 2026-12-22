@@ -1,18 +1,17 @@
 # Copyright (c) d-SEAMS developers
 # Build the Dseams manual and run every doctest.
 #
-#   SEAMS_LANG_LIB=/path/to/build/bindings/libseams_lang.so \
-#       julia --project=docs docs/make.jl
+#   julia --project=docs docs/make.jl
 #
-# The doctests call the engine, so SEAMS_LANG_LIB (or the libseams_lang
-# preference) names a seams-core build until libseams_jll is registered.
+# The doctests call the engine: the seams-core release that
+# dev/libseams_jll downloads, or the build that SEAMS_LANG_LIB and
+# SEAMS_LIB name.
 using Pkg
 
 docsdir = @__DIR__
 Pkg.activate(docsdir)
-# libseams_jll is not in General. Develop the checkout stand-in, which
-# has no binaries, so Dseams opens SEAMS_LANG_LIB instead of a registry
-# artifact. Relative paths keep the tracked project free of [sources].
+# libseams_jll is not in General. Develop the one in this checkout.
+# Relative paths keep the tracked project free of [sources].
 proj = Pkg.project().path
 cd(docsdir) do
     Pkg.develop([

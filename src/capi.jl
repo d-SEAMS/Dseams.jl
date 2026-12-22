@@ -10,6 +10,17 @@ end
 
 Base.showerror(io::IO, err::SeamsError) = print(io, err.message)
 
+# Open a library of the engine. `named_by` is the setting or the package that
+# gave `path`, and `remedy` what to do when it does not open.
+function _open_library(path::AbstractString, named_by::AbstractString, remedy::AbstractString)
+    try
+        return dlopen(path)
+    catch err
+        err isa ErrorException || rethrow()
+        error("the d-SEAMS engine did not open. $(repr(path)) comes from $(named_by).\n$(err.msg)\n$(remedy)")
+    end
+end
+
 const _seams_dl = Ref{Ptr{Cvoid}}(C_NULL)
 const _seams_syms_lock = ReentrantLock()
 const _seams_syms = Dict{Symbol,Ptr{Cvoid}}()
@@ -19,7 +30,7 @@ function _seams_so()
         lock(_seams_syms_lock) do
             if _seams_dl[] == C_NULL
                 empty!(_seams_syms)
-                _seams_dl[] = dlopen(capi_library_path())
+                _seams_dl[] = _open_library(_capi_library()...)
             end
         end
     end

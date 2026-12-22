@@ -133,6 +133,8 @@ include("voronoi.jl")
 
 include("readers.jl")
 
+include("engine_lookup.jl")
+
 include("examples.jl")
 
 # seams.h against the C++ census, when a seams-core build names the oracle
