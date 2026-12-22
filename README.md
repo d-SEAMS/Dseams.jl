@@ -20,26 +20,40 @@ chill_plus(f; graph = "cutoff").counts["hexagonal"]   # 128
 - A video walk-through of the package:
   <https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f>
 
-## A local engine build
+## The engine
 
 Dseams and `libseams_jll` are not in the General registry yet. Until they
-are, develop the stand-in JLL (it has no binaries) and name the
-`libseams_lang` of a seams-core build (`ninja -C build
-bindings/libseams_lang.so src/libseams.so` in a configured seams-core
-checkout):
+are, work from a checkout:
 
 ```sh
-export SEAMS_LANG_LIB=/path/to/seams-core/build/bindings/libseams_lang.so
-export SEAMS_LIB=/path/to/seams-core/build/src/libseams.so
 julia --project=. dev/develop_jll.jl
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-`SEAMS_LANG_LIB` takes precedence over the `libseams_lang` preference
-that `Dseams.set_library!` writes, and either one keeps `libseams_jll`
-from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
-behind the re-exported `seams_*` calls. Without overrides, those calls
-use the matching library from `libseams_jll`.
+`dev/develop_jll.jl` develops `dev/libseams_jll`, which downloads the
+engine of the matching seams-core release and checks its hashes. The
+release has a build for x86_64 Linux with glibc 2.28 or newer. Elsewhere,
+build seams-core (`ninja -C build bindings/libseams_lang.so
+src/libseams.so` in a configured checkout) and name its two libraries:
+
+```sh
+export SEAMS_LANG_LIB=/path/to/seams-core/build/bindings/libseams_lang.so
+export SEAMS_LIB=/path/to/seams-core/build/src/libseams.so
+```
+
+Dseams opens the first `libseams_lang` of this list:
+
+1. `SEAMS_LANG_LIB`
+2. the `libseams_lang` preference that `Dseams.set_library!` writes
+3. the one in `libseams_jll`
+4. `libseams_lang` on the loader path
+
+Either of the first two keeps `libseams_jll` from loading. A setting that
+names no library is an error rather than a step to the next entry, and
+when no entry gives an engine the error says what was tried. `SEAMS_LIB`
+overrides the `libseams` (`include/seams.h`) behind the re-exported
+`seams_*` calls. Without overrides, those calls use the matching library
+from `libseams_jll`.
 
 The local build used in CI links rgsafemath. To check the engine, run
 `julia --project=. test/safe_math.jl` with both library paths set. Each
@@ -60,7 +74,7 @@ in `build/bindings` compares the `seams.h` calls with the C++ census).
 | `Project.toml`, `src/`, `test/`, `data/` | Dseams, the registered package |
 | `docs/` | Dseams manual (`julia --project=docs docs/make.jl`), published with `llms.txt` |
 | `examples/` | Scripts from the seams-core docs; `test/examples.jl` runs them |
-| `dev/` | `develop_jll.jl` and the stand-in `libseams_jll` |
+| `dev/` | `develop_jll.jl`, the `libseams_jll` that downloads the released engine, and `bind_release.jl`, which points it at a release |
 | `lib/Seams/` | Seams, an unregistered example of the `libseams` C API |
 
 `src/capi.jl` and `lib/Seams/src/capi.jl` are the same file, as are the
@@ -104,7 +118,9 @@ CI does the same against the matching seams-core tag, pinned as
 2. `libseams_jll` of that version is registered in General from the
    Yggdrasil recipe.
 3. `SEAMS_CORE_REF` moves to that tag, `Project.toml` pins the same
-   `libseams_jll` version exactly, and CI runs on `main`.
+   `libseams_jll` version exactly, `dev/bind_release.jl` points
+   `dev/libseams_jll` at the tarball of that release, and CI runs on
+   `main`.
 4. The `Register Dseams` workflow asks JuliaRegistrator to register that
    commit. TagBot tags `vX.Y.Z` once General merges it, and the tag
    publishes that version of the manual.

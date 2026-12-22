@@ -10,9 +10,16 @@ This section covers the day-to-day development workflow for ~Dseams.jl~.
 
 ~Dseams.jl~ holds only Julia code, fixtures, documentation, and CI workflows.
 The engine (=libseams_lang= and =libseams=) comes from
-[[https://github.com/d-SEAMS/seams-core][d-SEAMS/seams-core]], built locally with
-Meson and [[https://pixi.sh][pixi]] until =libseams_jll= is registered in
-Julia's =General= registry.
+[[https://github.com/d-SEAMS/seams-core][d-SEAMS/seams-core]].
+On x86_64 Linux (glibc 2.28 or newer), one command downloads the engine of the
+matching release and sets up the project:
+
+#+begin_src bash
+julia --project=. dev/develop_jll.jl
+#+end_src
+
+To work on another platform or against a changed engine, build seams-core with
+Meson and [[https://pixi.sh][pixi]]:
 
 #+begin_src bash
 export CORE=/path/to/seams-core
@@ -21,8 +28,8 @@ pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true -Dwith_chemfiles=en
 pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
 #+end_src
 
-Then point the local Julia checkout at the stand-in JLL and those shared
-libraries:
+Then name those shared libraries, which take precedence over the downloaded
+engine:
 
 #+begin_src bash
 cd /path/to/Dseams.jl
@@ -44,10 +51,10 @@ restarts.
 | Path | Contents |
 |------+----------|
 | =Project.toml=, =src/= | =Dseams=, the registered package; =src/capi.jl= wraps =libseams= |
-| =test/= | =runtests.jl=, =readers.jl=, =emptyframes.jl=, =examples.jl=, =cpp_match.jl=, =fixtures/= |
+| =test/= | =runtests.jl=, =engine_lookup.jl=, =readers.jl=, =emptyframes.jl=, =examples.jl=, =cpp_match.jl=, =fixtures/= |
 | =data/= | Small LAMMPS trajectories shipped with the package and =.source.txt= provenance |
 | =examples/= | Scripts executed by =test/examples.jl= and rendered in the manual |
-| =dev/= | =develop_jll.jl= and the binary-free stand-in =libseams_jll= |
+| =dev/= | =develop_jll.jl=, the =libseams_jll= that downloads the released engine, and =bind_release.jl= |
 | =docs/= | Documenter reader manual (=docs/src/=) and Org developer guide (=docs/orgmode/=) |
 | =lib/Seams/= | =Seams=, an unregistered example package over =libseams= |
 | =ci/version/= | =files.txt= listing cogapp-managed version copies |
@@ -56,7 +63,8 @@ restarts.
 
 | Task | Command | Description |
 |------+---------+-------------|
-| Develop stand-in JLL | =julia --project=. dev/develop_jll.jl= | Wire =dev/libseams_jll= into the project |
+| Set up the engine | =julia --project=. dev/develop_jll.jl= | Develop =dev/libseams_jll= into the project and download the released engine |
+| Bind a new engine release | =julia dev/bind_release.jl X.Y.Z= | Verify the release tarball and write =dev/libseams_jll/Artifacts.toml= |
 | Run =Dseams= tests | =julia --project=. -e 'using Pkg; Pkg.test()'= | Run unit, reader, empty-frame, example, and oracle suites |
 | Run =Seams= tests | =julia --project=lib/Seams -e 'using Pkg; Pkg.instantiate(); Pkg.test()'= | Run the =libseams= C API wrapper tests |
 | Build =Dseams= manual | =julia --project=docs docs/make.jl= | Run doctests, render HTML, and apply SEO metadata |

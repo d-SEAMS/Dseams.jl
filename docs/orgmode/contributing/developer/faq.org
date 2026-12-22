@@ -8,11 +8,14 @@
 
 Until =libseams_jll= is merged into Julia's =General= registry, =Pkg= cannot
 resolve =libseams_jll= from a registry.
-=dev/libseams_jll= is a binary-free stand-in whose =is_available()= returns
-=false=.
-Running =julia --project=. dev/develop_jll.jl= points the local environment at
-that stand-in so =Dseams= loads =SEAMS_LANG_LIB= (or the =libseams_lang=
-preference) instead.
+=dev/libseams_jll= has the same name, UUID and accessors, and its
+=Artifacts.toml= binds the tarball that the seams-core release publishes for
+x86_64 Linux (glibc 2.28 or newer).
+Running =julia --project=. dev/develop_jll.jl= develops it into the local
+environment and downloads that engine.
+On any other platform its =is_available()= is =false=, and a local engine is
+named with =SEAMS_LANG_LIB= or the =libseams_lang= preference.
+=julia dev/bind_release.jl X.Y.Z= writes =Artifacts.toml= for a new release.
 
 ** How does =Dseams= locate =libseams_lang= and =libseams=?
 
@@ -26,6 +29,22 @@ The lower-level C API wrappers in =src/capi.jl= open =ENV["SEAMS_LIB"]= or
 the matching library from =libseams_jll=. With a local engine override,
 they use the system loader path unless =SEAMS_LIB= names a library.
 The standalone =lib/Seams= example uses =SEAMS_LIB= or the system loader path.
+
+A named engine comes first so that a build under test is the one that is
+tested, on every platform.
+A setting that names no library is an error, since a fallback would give
+results from an engine the user did not choose.
+The library opens on the first call into it. When it does not open, the error
+names the source of the path, the loader's reason and what to do next.
+=test/engine_lookup.jl= covers each case in a separate Julia process.
+
+** The loader does not find a =GLIBCXX= or =CXXABI= version. What is wrong?
+
+The local engine was built with a newer compiler than the =libstdc++= of the
+Julia process.
+Julia ships one and takes the system's instead when that is newer.
+Put the directory of the compiler's =libstdc++.so.6= on =LD_LIBRARY_PATH=
+before Julia starts, or build seams-core with the system compiler.
 
 ** How do =has_chemfiles()=, =has_readcon()=, and =features()= work?
 

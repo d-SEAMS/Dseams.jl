@@ -37,10 +37,11 @@ around the lower-level `libseams` C API.
 
 `libseams_jll` provides both engine libraries for Linux (glibc and musl;
 x86_64, aarch64, powerpc64le, riscv64) and macOS once the recipe for the
-matching seams-core release is merged into Yggdrasil.
-`dev/develop_jll.jl` develops a stand-in `libseams_jll` with no binaries,
-and the engine is a local build of
-[seams-core](https://github.com/d-SEAMS/seams-core). To use one, name its
+matching seams-core release is merged into Yggdrasil. Until then,
+`dev/develop_jll.jl` develops a `libseams_jll` that downloads the engine of
+that release for x86_64 Linux with glibc 2.28 or newer. On another
+platform, or to use an engine of your own, build
+[seams-core](https://github.com/d-SEAMS/seams-core) and name its
 `libseams_lang`:
 
 ```julia
@@ -50,8 +51,13 @@ Dseams.set_library!("/path/to/seams-core/bbdir/bindings/libseams_lang.so")
 
 This writes the `libseams_lang` preference to `LocalPreferences.toml`.
 The `SEAMS_LANG_LIB` environment variable takes precedence over the
-preference. When either one names a local engine, `SEAMS_LIB` can name
-its companion C API library.
+preference. When either one names a local engine, set `SEAMS_LIB` to its
+companion C API library.
+
+[`Dseams.library_path`](@ref) lists the whole order: the environment
+variable, the preference, `libseams_jll`, then the loader path. A setting
+that names no library is an error. When there is no engine at all, the
+first call into it says what was tried and how to name one.
 
 To replace the whole JLL artifact with an install prefix instead, use
 an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.

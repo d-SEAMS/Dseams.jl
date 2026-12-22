@@ -1,9 +1,24 @@
 # Getting started
 
-The commands on this page are the same path used in CI: build
-`seams-core`, point `Dseams` at that build, then run a quick analysis.
+The commands on this page are the ones CI runs: set up the package, name
+an engine if you built one, then run a quick analysis.
 
-## 1. Build the engine
+## 1. Prepare Dseams.jl
+
+Clone this repository and set up `libseams_jll` for the project
+environment.
+
+```bash
+git clone https://github.com/d-SEAMS/Dseams.jl
+cd Dseams.jl
+julia --project=. dev/develop_jll.jl
+```
+
+On x86_64 Linux with glibc 2.28 or newer this downloads the engine of the
+matching seams-core release. Go on to the smoke test in step 4. Other
+platforms, and tests of an engine of your own, need steps 2 and 3.
+
+## 2. Build the engine
 
 Set `CORE` to your local `seams-core` checkout and build the shared
 libraries used by the Julia front.
@@ -13,17 +28,6 @@ export CORE=/path/to/seams-core
 cd "$CORE"
 pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
 pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
-```
-
-## 2. Prepare Dseams.jl
-
-Clone this repository and set up the stand-in `libseams_jll` package for
-the project environment.
-
-```bash
-git clone https://github.com/d-SEAMS/Dseams.jl
-cd Dseams.jl
-julia --project=. dev/develop_jll.jl
 ```
 
 ## 3. Export runtime library paths

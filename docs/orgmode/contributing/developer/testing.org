@@ -7,14 +7,20 @@
 ** Running Tests Without a Local Engine Checkout
 
 When only the package directory is checked out, bundled trajectories in
-=data/= and fixtures in =test/fixtures/= still exercise the public API:
+=data/= and fixtures in =test/fixtures/= still exercise the public API.
+On x86_64 Linux =dev/develop_jll.jl= downloads the released engine:
 
 #+begin_src bash
-export SEAMS_LANG_LIB=/path/to/libseams_lang.so
-export SEAMS_LIB=/path/to/libseams.so
 julia --project=. dev/develop_jll.jl
 julia --project=. -e 'using Pkg; Pkg.test()'
 #+end_src
+
+On another platform, or for another engine, set =SEAMS_LANG_LIB= and
+=SEAMS_LIB= to its two libraries first.
+
+=test/engine_lookup.jl= checks which library opens for each setting and what
+the error says when none does. It starts one Julia process for each case and
+takes the settings of the calling process out of its environment.
 
 Tests in =test/readers.jl= for =.con=, PDB, and GRO files are gated solely on
 =has_readcon()= and =has_chemfiles()=.
@@ -91,6 +97,9 @@ python3 docs/seo.py check docs/build --base-url https://julia.dseams.info/
 - =test=: matrix over Julia =lts= and =1= against =seams-core= at
   =SEAMS_CORE_REF=, running =Dseams= tests, =Seams= tests, both manuals,
   =docs/seo.py check=, and link checking (=lychee=).
+- =artifact=: matrix over Julia =lts= and =1= with no engine named and no
+  =seams-core= checkout, so =Dseams= runs its tests on the release tarball
+  bound in =dev/libseams_jll=.
 - =both-libs=: builds =seams-core= at =SEAMS_CORE_READERS_REF= with
   =-Dwith_chemfiles=enabled -Dwith_readcon=enabled=, asserts =has_chemfiles()=,
   =has_readcon()=, and =features() == (chemfiles = true, readcon = true)= so
