@@ -2,12 +2,12 @@
 
 > Dseams is the Julia front for the d-SEAMS engine: CHILL+, primitive rings, ice and clathrate cages, Steinhardt order parameters and shell symmetry on LAMMPS, XYZ, and optional chemfiles / readcon-core trajectories.
 
-The package is `Dseams`. It calls `libseams_lang`, the C ABI of the d-SEAMS engine, through `ccall`, and gets the library from `libseams_jll` or from a local build named by `SEAMS_LANG_LIB`. Julia 1.10 or newer. The engine, its C API and its documentation site are in d-SEAMS/seams-core; this repository holds only Julia code. Each manual link below is a page of the Documenter site at https://julia.dseams.info/, and the source markdown of each page is under `docs/src` in the repository. Contributor instructions are in the contributing guide at the repository root, next to README.md.
+The package is `Dseams`. It calls `libseams_lang`, the C ABI of the d-SEAMS engine, through `ccall`, and gets the library from a local build named by `SEAMS_LANG_LIB` or the `libseams_lang` preference, else from `libseams_jll`, else from the loader path. Julia 1.10 or newer. The engine, its C API and its documentation site are in d-SEAMS/seams-core; this repository holds only Julia code. Each manual link below is a page of the Documenter site at https://julia.dseams.info/, and the source markdown of each page is under `docs/src` in the repository. Contributor instructions are in the contributing guide at the repository root, next to README.md.
 
 ## Manual
 
 - [Dseams](https://julia.dseams.info/): What Dseams computes, how it relates to Seams, how the engine library is found, and the example data.
-- [Getting started](https://julia.dseams.info/getting-started/): Build the engine, configure Dseams, and run a smoke test.
+- [Getting started](https://julia.dseams.info/getting-started/): Set up Dseams with the released engine or a local build, and run a smoke test.
 - [Examples](https://julia.dseams.info/examples/): The scripts in `examples/`, which the tests run, with the census line each prints.
 - [API](https://julia.dseams.info/api/): Docstrings of every exported function, each with a doctest.
 - [Full manual bundle](https://julia.dseams.info/llms-full.txt): Single-file concatenation of this index, README, and every manual page for offline reading and single-context ingestion.
@@ -16,7 +16,7 @@ The package is `Dseams`. It calls `libseams_lang`, the C ABI of the d-SEAMS engi
 
 ## Project
 
-- [README](https://github.com/d-SEAMS/Dseams.jl/blob/main/README.md): Quick start, a local engine build, layout, development and release order.
+- [README](https://github.com/d-SEAMS/Dseams.jl/blob/main/README.md): Quick start, how the engine is found, layout, development and release order.
 - [Repository root](https://github.com/d-SEAMS/Dseams.jl): The contributing guide: layout, test commands, how seams-core and libseams_jll are pinned and found, commit and changelog conventions.
 - [CHANGELOG.md](https://github.com/d-SEAMS/Dseams.jl/blob/main/CHANGELOG.md): Changes by release, Keep a Changelog format.
 - [Seams](https://github.com/d-SEAMS/Dseams.jl/tree/main/lib/Seams): Unregistered example package over the stable `libseams` C API.
@@ -60,28 +60,42 @@ chill_plus(f; graph = "cutoff").counts["hexagonal"]   # 128
 - A video walk-through of the package:
   <https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f>
 
-## A local engine build
+## The engine
 
 Dseams and `libseams_jll` are not in the General registry yet. Until they
-are, develop the stand-in JLL (it has no binaries) and name the
-`libseams_lang` of a seams-core build (`ninja -C build
-bindings/libseams_lang.so src/libseams.so` in a configured seams-core
-checkout):
+are, work from a checkout:
 
 ```sh
-export SEAMS_LANG_LIB=/path/to/seams-core/build/bindings/libseams_lang.so
-export SEAMS_LIB=/path/to/seams-core/build/src/libseams.so
 julia --project=. dev/develop_jll.jl
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-`SEAMS_LANG_LIB` takes precedence over the `libseams_lang` preference
-that `Dseams.set_library!` writes, and either one keeps `libseams_jll`
-from loading. `SEAMS_LIB` overrides the `libseams` (`include/seams.h`)
-behind the re-exported `seams_*` calls. Without overrides, those calls
-use the matching library from `libseams_jll`.
+`dev/develop_jll.jl` develops `dev/libseams_jll`, which downloads the
+engine of the matching seams-core release and checks its hashes. The
+release has a build for x86_64 Linux with glibc 2.28 or newer. Elsewhere,
+build seams-core (`ninja -C build bindings/libseams_lang.so
+src/libseams.so` in a configured checkout) and name its two libraries:
 
-The local build used in CI links rgsafemath. To check the engine, run
+```sh
+export SEAMS_LANG_LIB=/path/to/seams-core/build/bindings/libseams_lang.so
+export SEAMS_LIB=/path/to/seams-core/build/src/libseams.so
+```
+
+Dseams opens the first `libseams_lang` of this list:
+
+1. `SEAMS_LANG_LIB`
+2. the `libseams_lang` preference that `Dseams.set_library!` writes
+3. the one in `libseams_jll`
+4. `libseams_lang` on the loader path
+
+Either of the first two keeps `libseams_jll` from loading. A setting that
+names no library is an error rather than a step to the next entry, and
+when no entry gives an engine the error says what was tried. `SEAMS_LIB`
+overrides the `libseams` (`include/seams.h`) behind the re-exported
+`seams_*` calls. Without overrides, those calls use the matching library
+from `libseams_jll`.
+
+Every engine links rgsafemath. To check a local build, run
 `julia --project=. test/safe_math.jl` with both library paths set. Each
 mode runs in a separate Julia process and compares every CHILL+ label.
 The registered package uses its pinned `libseams_jll` unless you select
@@ -100,7 +114,7 @@ in `build/bindings` compares the `seams.h` calls with the C++ census).
 | `Project.toml`, `src/`, `test/`, `data/` | Dseams, the registered package |
 | `docs/` | Dseams manual (`julia --project=docs docs/make.jl`), published with `llms.txt` |
 | `examples/` | Scripts from the seams-core docs; `test/examples.jl` runs them |
-| `dev/` | `develop_jll.jl` and the stand-in `libseams_jll` |
+| `dev/` | `develop_jll.jl`, the `libseams_jll` that downloads the released engine, and `bind_release.jl`, which points it at a release |
 | `lib/Seams/` | Seams, an unregistered example of the `libseams` C API |
 
 `src/capi.jl` and `lib/Seams/src/capi.jl` are the same file, as are the
@@ -144,7 +158,9 @@ CI does the same against the matching seams-core tag, pinned as
 2. `libseams_jll` of that version is registered in General from the
    Yggdrasil recipe.
 3. `SEAMS_CORE_REF` moves to that tag, `Project.toml` pins the same
-   `libseams_jll` version exactly, and CI runs on `main`.
+   `libseams_jll` version exactly, `dev/bind_release.jl` points
+   `dev/libseams_jll` at the tarball of that release, and CI runs on
+   `main`.
 4. The `Register Dseams` workflow asks JuliaRegistrator to register that
    commit. TagBot tags `vX.Y.Z` once General merges it, and the tag
    publishes that version of the manual.
@@ -195,10 +211,11 @@ around the lower-level `libseams` C API.
 
 `libseams_jll` provides both engine libraries for Linux (glibc and musl;
 x86_64, aarch64, powerpc64le, riscv64) and macOS once the recipe for the
-matching seams-core release is merged into Yggdrasil.
-`dev/develop_jll.jl` develops a stand-in `libseams_jll` with no binaries,
-and the engine is a local build of
-[seams-core](https://github.com/d-SEAMS/seams-core). To use one, name its
+matching seams-core release is merged into Yggdrasil. Until then,
+`dev/develop_jll.jl` develops a `libseams_jll` that downloads the engine of
+that release for x86_64 Linux with glibc 2.28 or newer. On another
+platform, or to use an engine of your own, build
+[seams-core](https://github.com/d-SEAMS/seams-core) and name its
 `libseams_lang`:
 
 ```julia
@@ -208,8 +225,13 @@ Dseams.set_library!("/path/to/seams-core/bbdir/bindings/libseams_lang.so")
 
 This writes the `libseams_lang` preference to `LocalPreferences.toml`.
 The `SEAMS_LANG_LIB` environment variable takes precedence over the
-preference. When either one names a local engine, `SEAMS_LIB` can name
-its companion C API library.
+preference. When either one names a local engine, set `SEAMS_LIB` to its
+companion C API library.
+
+[`Dseams.library_path`](@ref) lists the whole order: the environment
+variable, the preference, `libseams_jll`, then the loader path. A setting
+that names no library is an error. When there is no engine at all, the
+first call into it says what was tried and how to name one.
 
 To replace the whole JLL artifact with an install prefix instead, use
 an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
@@ -217,9 +239,9 @@ an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
 ## Choosing the arithmetic
 
 The engine reads its settings once per process. The defaults are
-`fp64` products and `left` sums. To use compensated arithmetic with the
-development engine, set the environment before Julia starts. For example,
-the following command should report 128 hexagonal ice sites.
+`fp64` products and `left` sums. To use compensated arithmetic, set the
+environment before Julia starts. For example, the following command should
+report 128 hexagonal ice sites.
 
 ```bash
 SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
@@ -229,10 +251,9 @@ SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier julia --project=. -e '
 '
 ```
 
-With the development engine, use `SEAMS_PRODUCT=repro SEAMS_SUM=repro`
-for reproducible dot products and sums. Reproducible products require
-support in the selected engine and rgsafemath 0.7.0 or newer. Check
-`seams --features` from the same build when you select a local engine.
+Use `SEAMS_PRODUCT=repro SEAMS_SUM=repro` for reproducible dot products
+and sums. When you select a local engine, `seams --features` from the same
+build names its rgsafemath version.
 
 ## Data used in examples
 
@@ -248,10 +269,25 @@ from.
 
 # Getting started
 
-The commands on this page are the same path used in CI: build
-`seams-core`, point `Dseams` at that build, then run a quick analysis.
+The commands on this page are the ones CI runs: set up the package, name
+an engine if you built one, then run a quick analysis.
 
-## 1. Build the engine
+## 1. Prepare Dseams.jl
+
+Clone this repository and set up `libseams_jll` for the project
+environment.
+
+```bash
+git clone https://github.com/d-SEAMS/Dseams.jl
+cd Dseams.jl
+julia --project=. dev/develop_jll.jl
+```
+
+On x86_64 Linux with glibc 2.28 or newer this downloads the engine of the
+matching seams-core release. Go on to the smoke test in step 4. Other
+platforms, and tests of an engine of your own, need steps 2 and 3.
+
+## 2. Build the engine
 
 Set `CORE` to your local `seams-core` checkout and build the shared
 libraries used by the Julia front.
@@ -261,17 +297,6 @@ export CORE=/path/to/seams-core
 cd "$CORE"
 pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=true
 pixi run ninja -C bbdir bindings/libseams_lang.so bindings/binding_oracle src/libseams.so
-```
-
-## 2. Prepare Dseams.jl
-
-Clone this repository and set up the stand-in `libseams_jll` package for
-the project environment.
-
-```bash
-git clone https://github.com/d-SEAMS/Dseams.jl
-cd Dseams.jl
-julia --project=. dev/develop_jll.jl
 ```
 
 ## 3. Export runtime library paths
