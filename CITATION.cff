@@ -7,7 +7,7 @@ type: software
 # v = globals().get("version") or tomllib.load(open("Project.toml", "rb"))["version"]
 # cog.outl(f'version: "{v}"')
 # ]]]
-version: "2.20.0"
+version: "2.20.1"
 # [[[end]]]
 # [[[cog
 # import os
@@ -17,7 +17,7 @@ version: "2.20.0"
 #                     Path("CITATION.cff").read_text(), re.M)[1]
 # cog.outl('date-released: "' + os.environ.get("DSEAMS_RELEASE_DATE", current) + '"')
 # ]]]
-date-released: "2026-12-22"
+date-released: "2026-12-23"
 # [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/Dseams.jl"

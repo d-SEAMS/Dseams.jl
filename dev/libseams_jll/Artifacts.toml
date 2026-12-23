@@ -1,9 +1,9 @@
 [[libseams]]
 arch = "x86_64"
-git-tree-sha1 = "9cc1e1f2c264ace0445b265a239d17c20a1bad95"
+git-tree-sha1 = "6a7ea6ee1c1af7b4445236b3968e19733ca0b5a2"
 libc = "glibc"
 os = "linux"
 
     [[libseams.download]]
-    sha256 = "0bea6650f3b424cb0cb119b0e6366531bae2bf6f8d53fd4c63c2eee96fb1ca65"
-    url = "https://github.com/d-SEAMS/seams-core/releases/download/v2.20.0/libseams-2.20.0-linux-x86_64.tar.gz"
+    sha256 = "e78febde2c3f78b4ceac96d3f07f155408d7396fbcada8b10d4a05ab73d2d509"
+    url = "https://github.com/d-SEAMS/seams-core/releases/download/v2.20.1/libseams-2.20.1-linux-x86_64.tar.gz"
