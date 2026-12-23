@@ -9,7 +9,16 @@ type: software
 # ]]]
 version: "2.20.0"
 # [[[end]]]
-date-released: 2026-11-17
+# [[[cog
+# import os
+# import re
+# from pathlib import Path
+# current = re.search(r'^date-released: "(\d{4}-\d{2}-\d{2})"$',
+#                     Path("CITATION.cff").read_text(), re.M)[1]
+# cog.outl('date-released: "' + os.environ.get("DSEAMS_RELEASE_DATE", current) + '"')
+# ]]]
+date-released: "2026-12-22"
+# [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/Dseams.jl"
 url: "https://julia.dseams.info"
