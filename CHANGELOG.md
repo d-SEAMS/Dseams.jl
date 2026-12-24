@@ -10,6 +10,28 @@ assembled by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.20.3] - 2026-12-24
+
+[2.20.3]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.20.3
+
+### Added
+
+- The manual links to its public dashboard, usage figures and citations, and a
+  button displays one sentence per line.
+
+### Developer
+
+- The tests of the engine lookup pass with the `libseams_jll` that Yggdrasil
+  builds. It opens its libraries as it loads, so the case of a platform with no
+  build uses a package of its own.
+
+### Changed
+
+- The engine is seams-core 2.20.3. No result changes. The
+  [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.3/CHANGELOG.md)
+  lists what is new.
+
+
 ## [2.20.1] - 2026-12-23
 
 [2.20.1]: https://github.com/d-SEAMS/Dseams.jl/tree/v2.20.1
