@@ -34,7 +34,7 @@ function patch_documenter_js(text)
     return text
 end
 
-function patch_page(text, family)
+function patch_page(text, family, reader_head, reader_controls)
     m = match(r"documenterBaseURL=\"([^\"]*)\"", text)
     base = m === nothing ? "." : m.captures[1]
     asset(p) = string(base, "/", VENDOR, "/", p)
@@ -73,17 +73,23 @@ function patch_page(text, family)
         "<link rel=\"icon\" href=\"", base, "/assets/dseams/favicon.svg\" type=\"image/svg+xml\"/>",
         "<link rel=\"icon\" href=\"", base, "/assets/dseams/favicon-32.png\" sizes=\"32x32\" type=\"image/png\"/>",
         "<link rel=\"apple-touch-icon\" href=\"", base, "/assets/dseams/apple-touch-icon.png\"/>",
-        "<script defer src=\"https://antics-api.turtletech.us/antics.js\"></script>",
     )
-    return replace(text, "</head>" => icons * "</head>"; count = 1)
+    text = replace(text, "</head>" => icons * reader_head * "</head>"; count = 1)
+    controls = replace(reader_controls, "@badges@" => base * "/assets/badges")
+    # The footer in the preferences dialog is hidden while reading.
+    at = occursin("</article>", text) ? "</article>" : "</body>"
+    occursin(at, text) || error("Missing closing tag for the manual")
+    return replace(text, at => controls * at; count = 1)
 end
 
 function dseams_postprocess(build, docsdir)
     family = read(joinpath(docsdir, "dseams-family.html"), String)
+    reader_head = read(joinpath(docsdir, "reader-head.html"), String)
+    reader_controls = read(joinpath(docsdir, "reader-controls.html"), String)
     for (root, _, files) in walkdir(build), file in files
         path = joinpath(root, file)
         if endswith(file, ".html")
-            write(path, patch_page(read(path, String), family))
+            write(path, patch_page(read(path, String), family, reader_head, reader_controls))
         elseif file == "documenter.js"
             write(path, patch_documenter_js(read(path, String)))
         end
