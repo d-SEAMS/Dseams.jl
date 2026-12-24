@@ -1,5 +1,23 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Examples · Dseams.jl Molecular Trajectory Analysis</title><meta name="title" content="Examples · Dseams.jl Molecular Trajectory Analysis"/><link href="../assets/dseams/vendor/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/solid.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/brands.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="../assets/dseams/vendor/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script><link href="../assets/dseams/dseams-tokens.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/dseams-family.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/dseams-documenter.css" rel="stylesheet" type="text/css"/><link rel="icon" href="../assets/dseams/favicon.svg" type="image/svg+xml"/><link rel="icon" href="../assets/dseams/favicon-32.png" sizes="32x32" type="image/png"/><link rel="apple-touch-icon" href="../assets/dseams/apple-touch-icon.png"/><script defer src="https://antics-api.turtletech.us/antics.js"></script><!-- dseams-seo:start -->
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Examples · Dseams.jl Molecular Trajectory Analysis</title><meta name="title" content="Examples · Dseams.jl Molecular Trajectory Analysis"/><link href="../assets/dseams/vendor/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/solid.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/brands.min.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/vendor/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="../assets/dseams/vendor/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script><link href="../assets/dseams/dseams-tokens.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/dseams-family.css" rel="stylesheet" type="text/css"/><link href="../assets/dseams/dseams-documenter.css" rel="stylesheet" type="text/css"/><link rel="icon" href="../assets/dseams/favicon.svg" type="image/svg+xml"/><link rel="icon" href="../assets/dseams/favicon-32.png" sizes="32x32" type="image/png"/><link rel="apple-touch-icon" href="../assets/dseams/apple-touch-icon.png"/><script defer src="https://antics-api.turtletech.us/antics.js" data-token="e0bb26c14ea04041a9dcf1d141ecee19" data-errors="true"></script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+<style>
+.manual-services{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1rem;padding:1rem 0;max-width:100%;box-sizing:border-box}
+.manual-services a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}
+.manual-services img{max-width:100%;height:auto}
+html:not([data-sembr]) .manual-services .sembr-toggle{display:none}
+.manual-services button.sembr-toggle{min-height:44px;white-space:normal;color:inherit}
+.manual-services :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.manual-services .service-provider{font-size:.9em;text-decoration:underline}
+@media(max-width:44rem){
+  article,main,.document,.navigation-next,.navigation-prev,.rgdesc-hero span,.rgdesc-btn{min-width:0;overflow-wrap:anywhere}
+  :is(article,main,.document) :is(code,.literal,.sig,.sig-param,.pre):not(pre *){white-space:normal;overflow-wrap:anywhere}
+  .navigation-next,.navigation-prev,.navigation-title,.navigation-prev span,.navigation-next span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  :is(article,main,.document) pre{max-width:100%;overflow-x:auto}
+  :is(article,main,.document) table{display:block;max-width:100%;overflow-x:auto}
+}
+</style>
+<!-- dseams-seo:start -->
 <meta name="description" content="Examples · Dseams.jl Molecular Trajectory Analysis. Julia documentation for d-SEAMS molecular trajectory analysis, including ice classification, clathrate cages, and primitive rings.">
 <link rel="canonical" href="https://julia.dseams.info/examples/">
 <link rel="sitemap" type="application/xml" href="https://julia.dseams.info/sitemap.xml">
@@ -417,4 +435,22 @@ end
 # Julia 1.13 faults in ijl_process_events while it unloads the OpenMP
 # runtime that libseams opened. The census is already printed.
 flush(stdout)
-ccall(:exit, Cvoid, (Cint,), 0)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../getting-started/">« Getting started</a><a class="docs-footer-nextpage" href="../api/">API »</a><div class="flexbox-break"></div></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">Light</option><option value="documenter-dark">Dark</option></select></div></p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+ccall(:exit, Cvoid, (Cint,), 0)</code></pre><div class="manual-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://antics.turtletech.us/share/44cd2cd8-de15-427f-8075-a4ca0f8911d8">
+    <img src="../assets/badges/antics-badge.svg" alt="Stats by Antics" width="172" height="36" loading="lazy" referrerpolicy="no-referrer">
+  </a>
+  <a href="https://scimap.rgoswami.me/reports/Dseams-jl#adoption">
+    <img src="../assets/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy" referrerpolicy="no-referrer">
+  </a>
+  <a href="https://scimap.rgoswami.me/reports/Dseams-jl#citation">
+    <img src="../assets/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy" referrerpolicy="no-referrer">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../assets/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy" referrerpolicy="no-referrer">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
+</article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../getting-started/">« Getting started</a><a class="docs-footer-nextpage" href="../api/">API »</a><div class="flexbox-break"></div></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">Light</option><option value="documenter-dark">Dark</option></select></div></p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

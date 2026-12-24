@@ -1,6 +1,10 @@
 [
   ".documenter-siteinfo.json",
   "api/index.html",
+  "assets/badges/antics-badge.svg",
+  "assets/badges/meerkat-badge.svg",
+  "assets/badges/ookcite-badge.svg",
+  "assets/badges/snapper-badge.svg",
   "assets/documenter.js",
   "assets/dseams/apple-touch-icon.png",
   "assets/dseams/dseams-documenter.css",
