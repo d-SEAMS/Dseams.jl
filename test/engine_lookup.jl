@@ -22,11 +22,28 @@ const LANG_FILE = realpath(dlpath(Dseams._so()))
 const CAPI_FILE = realpath(dlpath(Dseams._seams_so()))
 const MISSING_FILE = joinpath(mktempdir(), "libseams_lang.so")
 
-# Stands for a platform that libseams_jll has no build for.
-const NO_BUILD = """
-jll = Base.require(Base.PkgId(Base.UUID("$(Dseams._JLL.uuid)"), "libseams_jll"))
-Base.eval(jll, :(is_available() = false))
-"""
+# The directories that the open engine needs on the loader path beside its own.
+# The engine of libseams_jll takes its libraries from Julia: a generated JLL
+# names their directories, and Julia's own has libgomp. A local engine names
+# its libraries itself, and Julia's libstdc++ can be too old for it.
+const ENGINE_DIRS = if !JLL_HAS_BUILD || LANG_FILE != realpath(JLL.libseams_lang_path)
+    String[]
+elseif isdefined(JLL, :LIBPATH)
+    split(JLL.LIBPATH[], SEPARATOR; keepempty = false)
+else
+    [joinpath(Sys.BINDIR, Base.LIBDIR, "julia")]
+end
+
+# A package directory with libseams_jll as it is on a platform that it has no
+# build for. The real one opens its libraries as it loads, and the loader
+# would answer with those.
+const NO_BUILD = mktempdir()
+let package = joinpath(NO_BUILD, "libseams_jll")
+    mkpath(joinpath(package, "src"))
+    write(joinpath(package, "Project.toml"), "name = \"libseams_jll\"\nuuid = \"$(Dseams._JLL.uuid)\"\n")
+    write(joinpath(package, "src", "libseams_jll.jl"),
+          "__precompile__(false)\nmodule libseams_jll\nis_available() = false\nend\n")
+end
 
 const REPORT = """
 using Dseams
@@ -37,7 +54,8 @@ println(seams_system_count(System()))
 println(haskey(Base.loaded_modules, Dseams._JLL))
 """
 
-function run_child(code, settings::Pair...; preference = "", project = mktempdir())
+# The package directories in packages come before the project under test.
+function run_child(code, settings::Pair...; preference = "", project = mktempdir(), packages = ())
     write(joinpath(project, "Project.toml"), "[extras]\nDseams = \"$(Base.PkgId(Dseams).uuid)\"\n")
     open(joinpath(project, "LocalPreferences.toml"), "w") do io
         TOML.print(io, Dict("Dseams" => Dict("libseams_lang" => preference)))
@@ -45,7 +63,7 @@ function run_child(code, settings::Pair...; preference = "", project = mktempdir
     env = Dict{String,String}(ENV)
     foreach(name -> delete!(env, name), ("SEAMS_LANG_LIB", "SEAMS_LIB", LOADER_PATH))
     isempty(LOADER_DIRS) || (env[LOADER_PATH] = join(LOADER_DIRS, SEPARATOR))
-    env["JULIA_LOAD_PATH"] = join(("@", dirname(Base.active_project()), "@stdlib"), SEPARATOR)
+    env["JULIA_LOAD_PATH"] = join(("@", packages..., dirname(Base.active_project()), "@stdlib"), SEPARATOR)
     foreach(((name, value),) -> env[name] = value, settings)
     cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(project) -e $(code)`
     out, err = IOBuffer(), IOBuffer()
@@ -54,7 +72,7 @@ function run_child(code, settings::Pair...; preference = "", project = mktempdir
 end
 
 function check_report(child; lang, capi, jll_loaded)
-    child.ok || @error "the child failed" child.err
+    child.ok || @error "the child failed:\n$(child.err)"
     @test child.ok
     child.ok || return
     @test child.out == [lang, capi, Dseams.engine_version(), "0", string(jll_loaded)]
@@ -111,7 +129,7 @@ end
     for settings in ((), ("SEAMS_LANG_LIB" => "", "SEAMS_LIB" => ""))
         if JLL_HAS_BUILD
             child = run_child(REPORT, settings...)
-            child.ok || @error "the child failed" child.err
+            child.ok || @error "the child failed:\n$(child.err)"
             @test child.ok
             child.ok || continue
             @test child.out[1] == JLL.libseams_lang_path
@@ -128,20 +146,20 @@ end
 end
 
 @testset "the loader path answers where libseams_jll has no build" begin
-    loader = join(unique([dirname(LANG_FILE); dirname(CAPI_FILE); LOADER_DIRS]), SEPARATOR)
-    child = run_child(NO_BUILD * REPORT, LOADER_PATH => loader)
+    loader = join(unique([dirname(LANG_FILE); dirname(CAPI_FILE); ENGINE_DIRS; LOADER_DIRS]), SEPARATOR)
+    child = run_child(REPORT, LOADER_PATH => loader; packages = (NO_BUILD,))
     check_report(child; lang = "libseams_lang", capi = "libseams", jll_loaded = true)
 end
 
 @testset "no engine names what was tried and what to do" begin
-    child = run_child(NO_BUILD * "using Dseams; Dseams.engine_version()")
+    child = run_child("using Dseams; Dseams.engine_version()"; packages = (NO_BUILD,))
     @test !child.ok
     for text in ("SEAMS_LANG_LIB", "libseams_lang preference", "libseams_jll has no build for $(Sys.MACHINE)",
                  "loader path", "seams-core", "Dseams.set_library!")
         @test occursin(text, child.err)
     end
 
-    child = run_child(NO_BUILD * "using Dseams; System()")
+    child = run_child("using Dseams; System()"; packages = (NO_BUILD,))
     @test !child.ok
     for text in ("SEAMS_LIB", "libseams_jll has no build for $(Sys.MACHINE)", "loader path", "seams-core")
         @test occursin(text, child.err)
@@ -179,7 +197,7 @@ if JLL_HAS_BUILD
               "[$(Dseams._JLL.uuid)]\nlibseams = $(repr(prefix))\n")
         depots = join((depot, DEPOT_PATH...), SEPARATOR)
         child = run_child(REPORT, "JULIA_DEPOT_PATH" => depots)
-        child.ok || @error "the child failed" child.err
+        child.ok || @error "the child failed:\n$(child.err)"
         @test child.ok
         @test child.out[1:2] == joinpath.(prefix, "lib", basename.((JLL.libseams_lang_path, JLL.libseams_path))) |> collect
     end
