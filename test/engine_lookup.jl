@@ -17,15 +17,22 @@ const LOADER_DIRS = filter(split(get(ENV, LOADER_PATH, ""), SEPARATOR; keepempty
     !(isdir(dir) && any(startswith("libseams"), readdir(dir)))
 end
 
-# The directories an engine of libseams_jll needs on the loader path: a
-# generated JLL names them, and Julia's own has libgomp.
-const JLL_DIRS = isdefined(JLL, :LIBPATH) ? split(JLL.LIBPATH[], SEPARATOR; keepempty = false) :
-    [joinpath(Sys.BINDIR, Base.LIBDIR, "julia")]
-
 # The two libraries that this process has open.
 const LANG_FILE = realpath(dlpath(Dseams._so()))
 const CAPI_FILE = realpath(dlpath(Dseams._seams_so()))
 const MISSING_FILE = joinpath(mktempdir(), "libseams_lang.so")
+
+# The directories that the open engine needs on the loader path beside its own.
+# The engine of libseams_jll takes its libraries from Julia: a generated JLL
+# names their directories, and Julia's own has libgomp. A local engine names
+# its libraries itself, and Julia's libstdc++ can be too old for it.
+const ENGINE_DIRS = if !JLL_HAS_BUILD || LANG_FILE != realpath(JLL.libseams_lang_path)
+    String[]
+elseif isdefined(JLL, :LIBPATH)
+    split(JLL.LIBPATH[], SEPARATOR; keepempty = false)
+else
+    [joinpath(Sys.BINDIR, Base.LIBDIR, "julia")]
+end
 
 # A package directory with libseams_jll as it is on a platform that it has no
 # build for. The real one opens its libraries as it loads, and the loader
@@ -139,7 +146,7 @@ end
 end
 
 @testset "the loader path answers where libseams_jll has no build" begin
-    loader = join(unique([dirname(LANG_FILE); dirname(CAPI_FILE); JLL_DIRS; LOADER_DIRS]), SEPARATOR)
+    loader = join(unique([dirname(LANG_FILE); dirname(CAPI_FILE); ENGINE_DIRS; LOADER_DIRS]), SEPARATOR)
     child = run_child(REPORT, LOADER_PATH => loader; packages = (NO_BUILD,))
     check_report(child; lang = "libseams_lang", capi = "libseams", jll_loaded = true)
 end
