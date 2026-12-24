@@ -72,7 +72,7 @@ function run_child(code, settings::Pair...; preference = "", project = mktempdir
 end
 
 function check_report(child; lang, capi, jll_loaded)
-    child.ok || @error "the child failed" child.err
+    child.ok || @error "the child failed:\n$(child.err)"
     @test child.ok
     child.ok || return
     @test child.out == [lang, capi, Dseams.engine_version(), "0", string(jll_loaded)]
@@ -129,7 +129,7 @@ end
     for settings in ((), ("SEAMS_LANG_LIB" => "", "SEAMS_LIB" => ""))
         if JLL_HAS_BUILD
             child = run_child(REPORT, settings...)
-            child.ok || @error "the child failed" child.err
+            child.ok || @error "the child failed:\n$(child.err)"
             @test child.ok
             child.ok || continue
             @test child.out[1] == JLL.libseams_lang_path
@@ -197,7 +197,7 @@ if JLL_HAS_BUILD
               "[$(Dseams._JLL.uuid)]\nlibseams = $(repr(prefix))\n")
         depots = join((depot, DEPOT_PATH...), SEPARATOR)
         child = run_child(REPORT, "JULIA_DEPOT_PATH" => depots)
-        child.ok || @error "the child failed" child.err
+        child.ok || @error "the child failed:\n$(child.err)"
         @test child.ok
         @test child.out[1:2] == joinpath.(prefix, "lib", basename.((JLL.libseams_lang_path, JLL.libseams_path))) |> collect
     end
