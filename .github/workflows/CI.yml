@@ -26,7 +26,7 @@ concurrency:
 
 # The current Julia job publishes the generated manual to gh-pages.
 permissions:
-  contents: write
+  contents: read
 
 env:
   DOCS_RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
@@ -53,6 +53,8 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
