@@ -10,10 +10,24 @@ from pathlib import Path
 from urllib.parse import quote
 from xml.etree import ElementTree
 
-DESCRIPTION = (
-    "Julia documentation for d-SEAMS molecular trajectory analysis, including "
-    "ice classification, clathrate cages, and primitive rings."
-)
+PAGE_DESCRIPTIONS = {
+    ".": (
+        "Read LAMMPS and XYZ trajectories in Julia. Use d-SEAMS to identify ice, count "
+        "clathrate cages and find primitive rings in a molecular frame."
+    ),
+    "getting-started": (
+        "Install Dseams.jl, select a d-SEAMS engine and run a first calculation on a molecular "
+        "frame in Julia."
+    ),
+    "examples": (
+        "Run the Julia examples for Dseams.jl and compare their output with the checks in the "
+        "example test suite."
+    ),
+    "api": (
+        "Look up the Julia functions for reading frames and assigning ice labels, and the "
+        "lower-level calls to the d-SEAMS C interface."
+    ),
+}
 DOI = "https://doi.org/10.1021/acs.jcim.0c00031"
 REPOSITORY = "https://github.com/d-SEAMS/Dseams.jl"
 SITE_NAME = "Dseams.jl documentation"
@@ -63,7 +77,7 @@ def rewrite_docs_urls(text, base_url):
     return DOCS_PREFIX.sub(published_base(base_url), text)
 
 
-def publish_llms(root, base_url):
+def publish_text_manual(root, base_url):
     path = root / "llms.txt"
     if not path.is_file():
         raise ValueError(f"no llms.txt in {root}")
@@ -163,7 +177,7 @@ def strip_metadata(text):
     return text
 
 
-def metadata(title, description, canonical, sitemap, llms_url, version):
+def metadata(title, description, canonical, sitemap, index_url, version):
     app_node = {
         "@type": "SoftwareApplication",
         "name": "Dseams.jl",
@@ -191,14 +205,14 @@ def metadata(title, description, canonical, sitemap, llms_url, version):
     description = html.escape(description, quote=True)
     canonical = html.escape(canonical, quote=True)
     sitemap = html.escape(sitemap, quote=True)
-    llms_url = html.escape(llms_url, quote=True)
+    index_url = html.escape(index_url, quote=True)
     return "\n".join(
         [
             START,
             f'<meta name="description" content="{description}">',
             f'<link rel="canonical" href="{canonical}">',
             f'<link rel="sitemap" type="application/xml" href="{sitemap}">',
-            f'<link rel="alternate" type="text/plain" title="LLMs Index" href="{llms_url}">',
+            f'<link rel="alternate" type="text/plain" title="Manual index" href="{index_url}">',
             '<meta property="og:type" content="website">',
             f'<meta property="og:site_name" content="{html.escape(SITE_NAME, quote=True)}">',
             f'<meta property="og:title" content="{title}">',
@@ -223,8 +237,8 @@ def apply(root, base_url):
         raise ValueError(f"no HTML pages found in {root}")
     version = package_version()
     sitemap_url = canonical_url(base_url, Path("sitemap.xml"))
-    llms_url = canonical_url(base_url, Path("llms.txt"))
-    llms_full_url = canonical_url(base_url, Path("llms-full.txt"))
+    index_url = canonical_url(base_url, Path("llms.txt"))
+    full_manual_url = canonical_url(base_url, Path("llms-full.txt"))
     titles = {}
     prepared = []
     for path in pages:
@@ -238,7 +252,11 @@ def apply(root, base_url):
     for path, relative, text, title in prepared:
         if titles[title] > 1:
             title = f"{title} ({relative.as_posix()})"
-        description = f"{title}. {DESCRIPTION}"
+        section = relative.parent if relative.name == "index.html" else relative.with_suffix("")
+        description = PAGE_DESCRIPTIONS.get(
+            section.as_posix(),
+            f"{title}. Reference and examples for analysing water and ice in Julia with d-SEAMS.",
+        )
         canonical = canonical_url(base_url, relative)
         title_tag = f"<title>{html.escape(title)}</title>"
         if re.search(r"<title\b[^>]*>.*?</title\s*>", text, re.I | re.S):
@@ -266,7 +284,7 @@ def apply(root, base_url):
                 description,
                 canonical,
                 sitemap_url,
-                llms_url,
+                index_url,
                 version,
             )
             + "\n</head>",
@@ -298,11 +316,11 @@ def apply(root, base_url):
         "\n"
         f"Sitemap: {sitemap_url}\n"
         "\n"
-        f"# Markdown index: {llms_url}\n"
-        f"# Full documentation: {llms_full_url}\n",
+        f"# Markdown index: {index_url}\n"
+        f"# Full documentation: {full_manual_url}\n",
         encoding="utf-8",
     )
-    publish_llms(root, base_url)
+    publish_text_manual(root, base_url)
 
 
 def attribute(text, element, key, value):
