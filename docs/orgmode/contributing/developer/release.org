@@ -1,8 +1,8 @@
-#+TITLE: Release Process
+#+TITLE: Release process
 #+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
 #+STARTUP: content
 
-* Release Process
+* Release process
 
 ~Dseams.jl~ has one release version, written in one place: the =version= key
 of the root =Project.toml=.
@@ -23,7 +23,8 @@ with =-D version=X.Y.Z= during =cog bump=, and otherwise reads =version= from
 the root =Project.toml= via standard library =tomllib=.
 =dev/libseams_jll/Artifacts.toml= also names the release, in the URL of the
 engine tarball and in its two hashes. =dev/bind_release.jl= writes that file,
-and =test/engine_lookup.jl= fails when its version is not the package version.
+and =test/engine_lookup.jl= fails whenever its version differs from the package
+version.
 Regenerate the copies or verify lockstep with cogapp:
 
 #+begin_src bash
@@ -31,7 +32,8 @@ python3 -m cogapp -I ci/version -r @ci/version/files.txt
 python3 -m cogapp -I ci/version --check @ci/version/files.txt
 #+end_src
 
-Git tags use the =vX.Y.Z= prefix configured in =cog.toml= (=tag_prefix = "v"=).
+For those version releases, Git tags use the =vX.Y.Z= prefix configured in
+=cog.toml= (=tag_prefix = "v"=).
 Requires [[https://docs.cocogitto.io][cocogitto]] 7+,
 [[https://towncrier.readthedocs.io][towncrier]], and =cogapp=.
 Do *not* hand-edit a =## [X.Y.Z]= section above the towncrier marker in
@@ -44,11 +46,11 @@ Tooling and workflows:
 | [[https://docs.cocogitto.io][cocogitto]] (=cog=) 7+ | Conventional-commit check and =cog bump= driver (=cog.toml=) |
 | [[https://towncrier.readthedocs.io][towncrier]] | Curated =CHANGELOG.md= assembly from =docs/newsfragments/= (=towncrier.toml=) |
 | =cogapp= | Lockstep version generation across =ci/version/files.txt= |
-| =.github/workflows/CI.yml= | Runs =test= (Julia LTS and 1), =artifact= (the released engine) and =both-libs= (chemfiles + readcon-core) and deploys docs |
+| =.github/workflows/CI.yml= | Runs =test= (Julia long-term support (LTS) and 1), =artifact= (the released engine) and =both-libs= (chemfiles + readcon-core) and deploys docs |
 | =.github/workflows/julia-register.yml= | Dispatched manually (=Actions > Register Dseams=) to post =@JuliaRegistrator register= |
 | =.github/workflows/julia-tagbot.yml= | Creates the =vX.Y.Z= release tag once General merges and dispatches =CI.yml= on it |
 
-** Changelog Fragments
+** Changelog fragments
 
 Add a fragment under =docs/newsfragments/= for each user-visible change:
 
@@ -64,7 +66,7 @@ Preview the unreleased section without modifying =CHANGELOG.md=:
 towncrier build --draft
 #+end_src
 
-** Commit Check
+** Commit check
 
 Verify Conventional Commits against the base revision before preparing a
 release:
@@ -75,7 +77,7 @@ cog check --ignore-merge-commits <base>..HEAD
 cog check --ignore-merge-commits --from-latest-tag
 #+end_src
 
-** Upstream Prerequisite
+** Upstream prerequisite
 
 =Dseams.jl= tracks the =d-SEAMS/seams-core= release in =libseams_jll=.
 Before releasing =X.Y.Z= here:
@@ -86,7 +88,7 @@ Before releasing =X.Y.Z= here:
    =General= rejects registration of =Dseams= while =[compat] libseams_jll=
    names an unregistered version.
 
-** Step-by-Step Release Path (Clean Clone to General)
+** Release path (clean clone to General)
 
 1. Start from a clean clone on =main= with a local =seams-core= build at =vX.Y.Z=
    (with both =chemfiles= and =readcon-core= enabled):

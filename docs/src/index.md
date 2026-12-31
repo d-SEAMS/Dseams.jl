@@ -1,10 +1,11 @@
 # Dseams
 
 `Dseams.jl` is a Julia front for the [d-SEAMS](https://docs.dseams.info)
-engine. It reads LAMMPS trajectories and XYZ files (plus PDB, GRO, and
-`.con` when the engine includes chemfiles and `readcon-core`) and exposes
-the same core analyses: CHILL+, primitive rings, cage census, Steinhardt
-order, shell symmetry, and jump reorientation times.
+engine. It reads LAMMPS trajectories and Cartesian coordinate (XYZ) files.
+When the engine includes chemfiles and `readcon-core`, it also reads Protein
+Data Bank (PDB), GROMACS coordinate (GRO), and `.con` files. It exposes the
+same core analyses: `CHILL+`, primitive rings, cage census, Steinhardt order,
+shell symmetry, and jump reorientation times.
 
 ```julia
 using Dseams
@@ -13,10 +14,10 @@ chill_plus(f; graph = "cutoff").counts["hexagonal"]       # 128
 primitive_rings(f; graph = "cutoff", max_depth = 6)[6]    # 256
 ```
 
-The [Julia chapter](https://docs.dseams.info/stable/julia.html) of the
-d-SEAMS book covers the same interface, and a
-[video walk-through](https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f)
-shows a full session.
+The d-SEAMS book covers the same interface in its
+[Julia chapter](https://docs.dseams.info/stable/julia.html). A full session is
+also recorded in this
+[video walk-through](https://odysee.com/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f).
 
 ```@raw html
 <iframe id="odysee-iframe" title="Dseams.jl walk-through" width="560" height="315" src="https://odysee.com/$/embed/dseams-julia:ec237bd28c57b7bdfa2996ccc420c16d9799176f" allowfullscreen></iframe>
@@ -56,11 +57,11 @@ companion C API library.
 
 [`Dseams.library_path`](@ref) lists the whole order: the environment
 variable, the preference, `libseams_jll`, then the loader path. A setting
-that names no library is an error. When there is no engine at all, the
-first call into it says what was tried and how to name one.
+pointing to a missing library raises an error. When no engine is installed,
+the first call into it says what was tried and how to name one.
 
-To replace the whole JLL artifact with an install prefix instead, use
-an `Overrides.toml` in `~/.julia/artifacts`, as for any JLL.
+Use an `Overrides.toml` in `~/.julia/artifacts` to replace the Julia binary
+wrapper (JLL) artifact with an install prefix.
 
 ## Choosing the arithmetic
 
