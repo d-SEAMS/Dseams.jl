@@ -20,7 +20,7 @@ julia --project=. examples/minimal_julia.jl "$DSEAMS_ROOT/input/traj/genice_sI.l
 julia --project=. examples/science_tutorials.jl "$DSEAMS_ROOT"
 ```
 
-## Neighbours, rings and CHILL+
+## Neighbours, rings and `CHILL+`
 
 `neighbour_pairs`, `primitive_rings`, and `chill_plus` on ice Ih. The
 ring dictionary omits empty sizes, so the printed histogram asks for each
@@ -32,7 +32,7 @@ import Markdown, Dseams
 Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "lang_tasks.jl"), String) * "```")
 ```
 
-## CHILL+ and q4/q6 on the TIP4P/ice frame
+## `CHILL+` and q4/q6 on the TIP4P/ice frame
 
 Expected output: `julia api ok`.
 
@@ -43,8 +43,8 @@ Markdown.parse("```julia\n" * read(joinpath(pkgdir(Dseams), "examples", "julia_a
 
 ## Hydrogen-bond geometry and lifetimes
 
-Use the mixed TIP4P example shipped with the package. Oxygen is LAMMPS
-type 2 and hydrogen is type 1 in this file. A `System` holds one frame.
+Use the mixed TIP4P example included in the package. Oxygen is LAMMPS
+type 2 and hydrogen is type 1 in this file. A `System` stores one frame.
 Read frame 1 with the default atom filter so both types remain available,
 then tell `seams_hbonds` which types to use.
 
@@ -60,8 +60,8 @@ julia> seams_hbonds(water; oxygen_type=2, hydrogen_type=1)
 ```
 
 Use the type IDs from your trajectory when you repeat the calculation.
-The default cutoffs are 3.5 angstrom between oxygens, 2.42 angstrom
-between hydrogen and acceptor, and 30 degrees for the angle.
+The default cutoffs are 3.5 A between oxygens, 2.42 A between hydrogen and
+acceptor, and 30 degrees for the angle.
 ### Identify individual bonds
 
 The [d-SEAMS methods][dseams-paper] distinguish a count from the
@@ -91,13 +91,13 @@ bonds to be measured separately from water-water bonds.
 ### Measure lifetimes
 
 A lifetime calculation follows persistent donor and acceptor IDs
-through equally spaced saved frames. Set `dt` to the interval between
-saved frames, not the integration step. An empty frame must still be
+through equally spaced saved frames. Set `dt` to the saved-frame
+interval rather than the integration step. An empty frame must still be
 pushed. Repeated hydrogen atoms on the same donor-acceptor pair count
 once per frame.
 
-This synthetic sequence has the bond present at 0 ps, absent at 0.5 ps,
-and present at 1 ps.
+This synthetic sequence of saved frames has the hydrogen bond present at 0 ps,
+absent at 0.5 ps, and present at 1 ps.
 
 ```jldoctest
 julia> using Dseams
@@ -132,8 +132,8 @@ The intermittent correlation allows reforming pairs. Continuous
 survival requires the pair to remain present at every saved frame.
 The intermittent curve therefore recovers at 1 ps, while continuous
 survival remains zero. The `n_origins` field counts the origin frames
-that fit at each lag. Breaks faster than the saved-frame spacing cannot
-be resolved.
+that fit at each lag. Breaks faster than the saved-frame spacing fall
+below temporal resolution.
 
 For a trajectory saved every 0.5 ps, the following loop measures
 correlations out to 10 ps. Replace the file name and species IDs with
@@ -157,14 +157,14 @@ close(lifetime)
 and single-exponential relaxation times `(; tau_c_int, tau_c_exp, tau_s_int,
 tau_s_exp)` for the intermittent `C_HB(t)` and continuous `S_HB(t)` curves.
 
-## Measure periodic Voronoi geometry
+## Periodic cell tessellation geometry
 
 The ordinary Voronoi cell contains the positions closest to a site.
 The [d-SEAMS methods][dseams-paper] construct certified periodic cells
-with image-resolved faces. The [VORO++ paper](https://doi.org/10.1063/1.3215722)
+with image-resolved faces. The [`VORO++` paper](https://doi.org/10.1063/1.3215722)
 describes the reference periodic construction.
 
-A one-site 3 Å cube fills exactly one cell.
+A one-site 3 A cube fills exactly one cell.
 
 ```jldoctest
 julia> using Dseams
@@ -208,7 +208,7 @@ julia> size(cells.vertex_offsets[:, start:stop])
 (3, 4)
 ```
 
-The vertices are displacements from the generator site in angstrom.
+The vertices are displacements from the generator site in `angstrom`.
 The engine expands its search until the geometry is certified. A zero
 seed radius estimates the starting search radius from the site density.
 For a water-filled pore, include the framework sites if they should
@@ -219,13 +219,13 @@ inverse cell volume measures local packing rather than phase identity.
 
 The packaged ice Ih frame contains 128 oxygen sites of LAMMPS type 1.
 Read those sites into a `System` before computing the radial distribution
-with the [d-SEAMS methods][dseams-paper]. The RDF `g` is dimensionless.
-It compares the number of neighbours in each shell with the number
-expected from the box-average density.
+function (RDF) with the [d-SEAMS methods][dseams-paper]. The RDF `g` is
+dimensionless. It compares the number of neighbours in each shell with the
+number expected from the box-average density.
 
-Use a range of 5 Å and 50 bins. The RDF reports bin centres in `r`.
+Use a range of 5 A and 50 bins. The RDF reports bin centres in `r`.
 The running coordination counts neighbours within the outer edge of
-each corresponding bin. Here bin 35 ends at 3.5 Å, the first-shell
+each corresponding bin. Here bin 35 ends at 3.5 A, the first-shell
 boundary for this frame.
 
 ```jldoctest
