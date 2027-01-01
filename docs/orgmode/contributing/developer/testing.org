@@ -69,7 +69,7 @@ products with reproducible summation against it. The check covers counts
 and labels in input order for hexagonal ice and a mixed water frame.
 The mixed frame uses both cutoff and mutual neighbours.
 
-The pinned build uses rgsafemath 0.9.0. Check the backend version in
+The pinned build uses rgsafemath 0.26.0. Check the backend version in
 =seams --features= from that build. A release of =libseams_jll= carries
 the arithmetic supported by its own engine revision.
 
