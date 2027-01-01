@@ -620,6 +620,53 @@ function seams_voronoi(sys::System; seed_radius::Real=0.0)
     end
 end
 
+const _SOAP_ROUTES = (process=Cint(0), component=Cint(1), angle=Cint(2))
+
+"""
+    seams_soap(sys; n_max=4, l_max=4, cutoff=3.5, sigma=0.5, route=:process)
+
+SOAP power spectrum of every atom, as a matrix with one column for each atom.
+
+`n_max` is the number of radial functions and `l_max` the largest degree of
+the spherical harmonics. `cutoff` and `sigma`, the width of the Gaussians, are
+in angstrom. The entries of a column run over the pairs of radial functions
+`(k, k')` with `k <= k'`, and over the degree fastest.
+
+`route` is `:component`, the faster one, or `:angle`, which sums over the
+spherical harmonics of the library, as earlier releases did. The two agree to
+rounding. `:process` takes the route that the environment variable
+`SEAMS_SOAP` names, or `:component`. An engine built with rgdesc has a route of
+its own and refuses the other two.
+
+```jldoctest
+julia> try
+           seams_soap(System(); route=:angle)
+       catch err
+           err isa SeamsError
+       end
+true
+```
+"""
+function seams_soap(sys::System; n_max::Integer=4, l_max::Integer=4, cutoff::Real=3.5,
+                    sigma::Real=0.5, route::Symbol=:process)
+    haskey(_SOAP_ROUTES, route) ||
+        throw(ArgumentError("route is :process, :component or :angle, not $(repr(route))"))
+    width = Ref{Csize_t}(0)
+    # Without an array the call returns only the entries of one atom.
+    spectra(values, capacity) =
+        _seams_check(ccall(_seams_sym(:seams_soap_spectrum_route), Cint,
+                           (Ptr{Cvoid}, Cint, Cint, Cdouble, Cdouble, Cint, Ptr{Cdouble},
+                            Csize_t, Ptr{Cdouble}, Csize_t, Ref{Csize_t}),
+                           sys.ptr, n_max, l_max, cutoff, sigma, _SOAP_ROUTES[route], values,
+                           capacity, C_NULL, 0, width), sys.ptr)
+    GC.@preserve sys begin
+        spectra(C_NULL, 0)
+        values = Matrix{Float64}(undef, Int(width[]), seams_system_count(sys))
+        spectra(values, length(values))
+        return values
+    end
+end
+
 """
     seams_density_axis(sys; type=0, bins=4, axis=2)
 

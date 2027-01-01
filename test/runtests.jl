@@ -130,6 +130,7 @@ end
 include("emptyframes.jl")
 include("hbond_lifetime.jl")
 include("voronoi.jl")
+include("soap.jl")
 
 include("readers.jl")
 
