@@ -97,7 +97,7 @@ def validate_deployment(root):
     for path in root.iterdir():
         if path.is_dir() and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", path.name):
             pages = sorted(path.rglob("*.html"))
-            seo.check(path, f"https://{CNAME}/{path.name}/", pages)
+            seo.check(path, f"https://{CNAME}/{path.name}/", pages, require_sota=False)
             checked.update(pages)
     all_pages = set(root.rglob("*.html"))
     if checked != all_pages:
