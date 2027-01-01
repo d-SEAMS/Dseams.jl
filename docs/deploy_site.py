@@ -83,6 +83,8 @@ def validate_site(root, base_url):
 
 
 def validate_deployment(root):
+    if not (root / ".nojekyll").is_file():
+        fail(f"{root} has no .nojekyll (GitHub Pages hides .well-known without it)")
     manifest = root / MANIFEST
     if not manifest.is_file():
         fail(f"{root} has no root file manifest")
@@ -134,6 +136,7 @@ def deploy_root(source, destination):
         json.dumps(source_files(source), indent=2) + "\n", encoding="utf-8"
     )
     (destination / "CNAME").write_text(CNAME + "\n", encoding="utf-8")
+    (destination / ".nojekyll").write_text("", encoding="utf-8")
     validate_deployment(destination)
 
 
@@ -150,6 +153,7 @@ def deploy_tag(source, destination, version):
             shutil.rmtree(target)
     copy_tree(source, target)
     (destination / "CNAME").write_text(CNAME + "\n", encoding="utf-8")
+    (destination / ".nojekyll").write_text("", encoding="utf-8")
     validate_site(target, base_url)
     if (destination / "index.html").is_file():
         validate_deployment(destination)
