@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "dseams-jl",
+      "type": "skill-md",
+      "description": "Read LAMMPS and XYZ trajectories in Julia. Use d-SEAMS to identify ice, count clathrate cages and find primitive rings in a molecular frame.",
+      "url": "https://julia.dseams.info/.well-known/agent-skills/dseams-jl/SKILL.md",
+      "digest": "sha256:8985705024fa76f0c43f0173c293d38b9f336b12775ca71711fb9fdce062c839"
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 [
   ".documenter-siteinfo.json",
+  ".nojekyll",
+  ".well-known/agent-skills/dseams-jl/SKILL.md",
+  ".well-known/agent-skills/index.json",
+  ".well-known/security.txt",
   "api/index.html",
   "assets/badges/antics-badge.svg",
   "assets/badges/meerkat-badge.svg",
@@ -71,5 +75,6 @@
   "objects.inv",
   "robots.txt",
   "search_index.js",
-  "sitemap.xml"
+  "sitemap.xml",
+  "webmcp.js"
 ]
