@@ -506,7 +506,7 @@ def href(tag):
     return html.unescape(match.group(1)).strip() if match else ""
 
 
-def check(root, base_url, pages=None):
+def check(root, base_url, pages=None, *, require_sota=True):
     pages = sorted(root.rglob("*.html") if pages is None else pages)
     if not pages:
         raise ValueError(f"no HTML pages found in {root}")
@@ -539,7 +539,7 @@ def check(root, base_url, pages=None):
         missing = []
         if not title or not re.sub(r"<[^>]+>", "", title.group(1)).strip():
             missing.append("title")
-        if not attribute(text, "meta", "name", "color-scheme"):
+        if require_sota and not attribute(text, "meta", "name", "color-scheme"):
             missing.append("color-scheme")
         if not description:
             missing.append("description")
@@ -584,22 +584,23 @@ def check(root, base_url, pages=None):
                 )
     if not (root / "sitemap.xml").is_file():
         errors.append("missing sitemap.xml")
-    for asset in (
-        "webmcp.js",
-        ".well-known/security.txt",
-        ".well-known/agent-skills/index.json",
-        f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md",
-    ):
-        target = root / asset
-        if not target.is_file() or target.stat().st_size == 0:
-            errors.append(f"missing {asset}")
-    idx_path = root / ".well-known/agent-skills/index.json"
-    skill_path = root / f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md"
-    if idx_path.is_file() and skill_path.is_file():
-        idx = json.loads(idx_path.read_text(encoding="utf-8"))
-        expected_digest = "sha256:" + hashlib.sha256(skill_path.read_bytes()).hexdigest()
-        if idx.get("skills", [{}])[0].get("digest") != expected_digest:
-            errors.append("agent-skills index.json digest mismatch")
+    if require_sota:
+        for asset in (
+            "webmcp.js",
+            ".well-known/security.txt",
+            ".well-known/agent-skills/index.json",
+            f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md",
+        ):
+            target = root / asset
+            if not target.is_file() or target.stat().st_size == 0:
+                errors.append(f"missing {asset}")
+        idx_path = root / ".well-known/agent-skills/index.json"
+        skill_path = root / f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md"
+        if idx_path.is_file() and skill_path.is_file():
+            idx = json.loads(idx_path.read_text(encoding="utf-8"))
+            expected_digest = "sha256:" + hashlib.sha256(skill_path.read_bytes()).hexdigest()
+            if idx.get("skills", [{}])[0].get("digest") != expected_digest:
+                errors.append("agent-skills index.json digest mismatch")
     robots = root / "robots.txt"
     if not robots.is_file():
         errors.append("missing robots.txt")
