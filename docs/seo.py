@@ -2,6 +2,7 @@
 """Add and validate search and plain-text index metadata on generated Documenter pages."""
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -32,9 +33,115 @@ DOI = "https://doi.org/10.1021/acs.jcim.0c00031"
 REPOSITORY = "https://github.com/d-SEAMS/Dseams.jl"
 SITE_NAME = "Dseams.jl documentation"
 SOCIAL_IMAGE = "https://dseams.info/images/og-card.png"
+AGENT_SKILLS_SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
+SKILL_SLUG = "dseams-jl"
 START = "<!-- dseams-seo:start -->"
 END = "<!-- dseams-seo:end -->"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+SECURITY_TXT_SRC = REPO_ROOT / "docs" / ".well-known" / "security.txt"
+
+WEBMCP_JS = """/* Client-side WebMCP tool registration for Dseams.jl documentation. */
+(function () {
+  "use strict";
+  function detectHost(win) {
+    if (!win) return null;
+    if (win.navigator && win.navigator.modelContext && typeof win.navigator.modelContext.registerTool === "function") return win.navigator.modelContext;
+    if (win.document && win.document.modelContext && typeof win.document.modelContext.registerTool === "function") return win.document.modelContext;
+    if (win.toolManager && typeof win.toolManager.registerTool === "function") return win.toolManager;
+    return null;
+  }
+  function resolveRoot(doc, win) {
+    var alt = doc && doc.querySelector ? doc.querySelector('link[rel="alternate"][type="text/plain"]') : null;
+    if (alt && alt.getAttribute("href")) return alt.getAttribute("href").replace(/[^/]+$/, "");
+    return (win && win.location ? win.location.origin + "/" : "/");
+  }
+  function readOverview(win) {
+    var doc = win && win.document;
+    var root = resolveRoot(doc, win);
+    var desc = doc && doc.querySelector ? doc.querySelector('meta[name="description"]') : null;
+    var canon = doc && doc.querySelector ? doc.querySelector('link[rel="canonical"]') : null;
+    return {
+      project: "Dseams.jl",
+      title: doc ? doc.title : "",
+      description: (desc && desc.getAttribute("content")) || "",
+      canonicalUrl: (canon && canon.getAttribute("href")) || (win && win.location ? win.location.href : ""),
+      siteUrl: root,
+      repository: "https://github.com/d-SEAMS/Dseams.jl",
+      llmsTxtUrl: root + "llms.txt",
+      llmsFullTxtUrl: root + "llms-full.txt",
+      agentSkillsUrl: root + ".well-known/agent-skills/index.json"
+    };
+  }
+  function parseLlms(text) {
+    var out = [], lines = String(text || "").split(/\\r?\\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^\\s*-\\s+\\[([^\\]]+)\\]\\(([^)]+)\\)(?::\\s*(.*))?$/);
+      if (m) out.push({ title: m[1].trim(), url: m[2].trim(), summary: (m[3] || "").trim() });
+    }
+    return out;
+  }
+  function readSections(win) {
+    var doc = win && win.document;
+    var c = doc && (doc.querySelector('article, main, [role="main"]') || doc.body);
+    if (!c || !c.querySelectorAll) return [];
+    var hs = c.querySelectorAll("h1, h2, h3, h4"), base = win.location.href.split("#")[0], out = [];
+    for (var i = 0; i < hs.length; i++) {
+      var el = hs[i], t = (el.textContent || "").replace(/\\s+/g, " ").trim();
+      var id = el.id || (el.closest && el.closest("section[id]") ? el.closest("section[id]").id : "");
+      if (t) out.push({ level: Number(el.tagName.slice(1)), id: id, text: t, href: id ? base + "#" + id : base });
+    }
+    return out;
+  }
+  function register(win) {
+    var host = detectHost(win);
+    if (!host) return null;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var cache = null;
+    async function pages() {
+      if (cache !== null) return cache;
+      try {
+        var r = await win.fetch(readOverview(win).llmsTxtUrl);
+        cache = r.ok ? parseLlms(await r.text()) : [];
+      } catch (_e) { cache = []; }
+      return cache;
+    }
+    var tools = [
+      {
+        name: "get_documentation_overview",
+        description: "Return project metadata, canonical URL, repository, and discovery endpoints for Dseams.jl documentation.",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+        async execute() { return readOverview(win); }
+      },
+      {
+        name: "list_documentation_pages",
+        description: "List or search pages indexed in llms.txt by keyword.",
+        inputSchema: { type: "object", properties: { query: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 50 } }, additionalProperties: false },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+        async execute(args) {
+          var q = String((args && args.query) || "").trim().toLowerCase();
+          var lim = Math.min(50, Math.max(1, Number(args && args.limit) || 20));
+          var all = await pages(), terms = q ? q.split(/\\s+/).filter(Boolean) : [];
+          var matched = terms.length ? all.filter(function (p) { var h = (p.title + " " + p.url + " " + p.summary).toLowerCase(); return terms.every(function (t) { return h.indexOf(t) !== -1; }); }) : all;
+          return { query: q, total: matched.length, pages: matched.slice(0, lim) };
+        }
+      },
+      {
+        name: "get_current_page_sections",
+        description: "Return the heading outline of the currently open documentation page.",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+        async execute() { var o = readOverview(win); return { title: o.title, canonicalUrl: o.canonicalUrl, sections: readSections(win) }; }
+      }
+    ];
+    for (var i = 0; i < tools.length; i++) {
+      try { ctrl ? host.registerTool(tools[i], { signal: ctrl.signal }) : host.registerTool(tools[i]); } catch (_e) {}
+    }
+    if (ctrl && win.addEventListener) win.addEventListener("pagehide", function () { ctrl.abort(); }, { once: true });
+  }
+  if (typeof window !== "undefined") register(window);
+})();
+"""
 
 
 def package_version():
@@ -157,7 +264,7 @@ def strip_metadata(text):
         flags=re.S,
     )
     text = re.sub(
-        r"<meta\b(?=[^>]*\bname\s*=\s*['\"]description['\"])[^>]*>\s*",
+        r"<meta\b(?=[^>]*\bname\s*=\s*['\"](?:description|color-scheme)['\"])[^>]*>\s*",
         "",
         text,
         flags=re.I,
@@ -174,10 +281,16 @@ def strip_metadata(text):
         text,
         flags=re.I,
     )
+    text = re.sub(
+        r"<script\b[^>]*\bsrc\s*=\s*['\"][^'\"]*webmcp\.js['\"][^>]*></script>\s*",
+        "",
+        text,
+        flags=re.I,
+    )
     return text
 
 
-def metadata(title, description, canonical, sitemap, index_url, version):
+def metadata(title, description, canonical, sitemap, index_url, version, rel_prefix=""):
     app_node = {
         "@type": "SoftwareApplication",
         "name": "Dseams.jl",
@@ -206,9 +319,11 @@ def metadata(title, description, canonical, sitemap, index_url, version):
     canonical = html.escape(canonical, quote=True)
     sitemap = html.escape(sitemap, quote=True)
     index_url = html.escape(index_url, quote=True)
+    webmcp_url = html.escape(rel_prefix + "webmcp.js", quote=True)
     return "\n".join(
         [
             START,
+            '<meta name="color-scheme" content="light dark">',
             f'<meta name="description" content="{description}">',
             f'<link rel="canonical" href="{canonical}">',
             f'<link rel="sitemap" type="application/xml" href="{sitemap}">',
@@ -226,8 +341,56 @@ def metadata(title, description, canonical, sitemap, index_url, version):
             '<script type="application/ld+json">'
             + json.dumps(graph, ensure_ascii=False, separators=(",", ":"))
             + "</script>",
+            f'<script defer src="{webmcp_url}"></script>',
             END,
         ]
+    )
+
+
+def publish_agent_assets(root, base_url):
+    (root / "webmcp.js").write_text(WEBMCP_JS, encoding="utf-8")
+    (root / ".nojekyll").write_text("", encoding="utf-8")
+    if not SECURITY_TXT_SRC.is_file():
+        raise ValueError(f"missing {SECURITY_TXT_SRC}")
+    well_known = root / ".well-known"
+    well_known.mkdir(parents=True, exist_ok=True)
+    (well_known / "security.txt").write_text(
+        SECURITY_TXT_SRC.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    base = published_base(base_url)
+    skill_dir = well_known / "agent-skills" / SKILL_SLUG
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    skill_body = (
+        f"---\n"
+        f"name: {SKILL_SLUG}\n"
+        f'description: "Use {SITE_NAME} ({base}) to look up Julia APIs and examples for d-SEAMS."\n'
+        f"---\n\n"
+        f"# {SITE_NAME}\n\n"
+        f"{PAGE_DESCRIPTIONS['.']}\n\n"
+        f"## Discovery Endpoints\n\n"
+        f"- Documentation index: {base}llms.txt\n"
+        f"- Full plain-text manual: {base}llms-full.txt\n"
+        f"- Sitemap: {base}sitemap.xml\n"
+        f"- Source repository: {REPOSITORY}\n"
+        f"- Citation DOI: {DOI}\n"
+    )
+    skill_bytes = skill_body.encode("utf-8")
+    (skill_dir / "SKILL.md").write_bytes(skill_bytes)
+    digest = "sha256:" + hashlib.sha256(skill_bytes).hexdigest()
+    index = {
+        "$schema": AGENT_SKILLS_SCHEMA,
+        "skills": [
+            {
+                "name": SKILL_SLUG,
+                "type": "skill-md",
+                "description": PAGE_DESCRIPTIONS["."],
+                "url": f"{base}.well-known/agent-skills/{SKILL_SLUG}/SKILL.md",
+                "digest": digest,
+            }
+        ],
+    }
+    (well_known / "agent-skills" / "index.json").write_text(
+        json.dumps(index, indent=2) + "\n", encoding="utf-8"
     )
 
 
@@ -277,17 +440,18 @@ def apply(root, base_url):
             )
         if not re.search(r"</head\s*>", text, re.I):
             raise ValueError(f"{relative} has no closing head element")
+        block = metadata(
+            title,
+            description,
+            canonical,
+            sitemap_url,
+            index_url,
+            version,
+            "../" * (len(relative.parts) - 1),
+        )
         text = re.sub(
             r"</head\s*>",
-            metadata(
-                title,
-                description,
-                canonical,
-                sitemap_url,
-                index_url,
-                version,
-            )
-            + "\n</head>",
+            lambda _m, b=block: b + "\n</head>",
             text,
             count=1,
             flags=re.I,
@@ -321,6 +485,7 @@ def apply(root, base_url):
         encoding="utf-8",
     )
     publish_text_manual(root, base_url)
+    publish_agent_assets(root, base_url)
 
 
 def attribute(text, element, key, value):
@@ -374,6 +539,8 @@ def check(root, base_url, pages=None):
         missing = []
         if not title or not re.sub(r"<[^>]+>", "", title.group(1)).strip():
             missing.append("title")
+        if not attribute(text, "meta", "name", "color-scheme"):
+            missing.append("color-scheme")
         if not description:
             missing.append("description")
         if not canonical:
@@ -417,6 +584,22 @@ def check(root, base_url, pages=None):
                 )
     if not (root / "sitemap.xml").is_file():
         errors.append("missing sitemap.xml")
+    for asset in (
+        "webmcp.js",
+        ".well-known/security.txt",
+        ".well-known/agent-skills/index.json",
+        f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md",
+    ):
+        target = root / asset
+        if not target.is_file() or target.stat().st_size == 0:
+            errors.append(f"missing {asset}")
+    idx_path = root / ".well-known/agent-skills/index.json"
+    skill_path = root / f".well-known/agent-skills/{SKILL_SLUG}/SKILL.md"
+    if idx_path.is_file() and skill_path.is_file():
+        idx = json.loads(idx_path.read_text(encoding="utf-8"))
+        expected_digest = "sha256:" + hashlib.sha256(skill_path.read_bytes()).hexdigest()
+        if idx.get("skills", [{}])[0].get("digest") != expected_digest:
+            errors.append("agent-skills index.json digest mismatch")
     robots = root / "robots.txt"
     if not robots.is_file():
         errors.append("missing robots.txt")
